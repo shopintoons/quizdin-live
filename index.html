@@ -256,7 +256,7 @@ async function run(st,g){
   if(st.t==='intro'){await speak(`Bienvenue sur QuizDin ! Le grand quiz : ${Z.title}. Répondez dans le chat avec A, B, C ou D. Bonne chance !`);if(!ok(g))return;await wait(1500);return}
   if(st.t==='sub'){chime();await speak(`Vous aimez ce quiz ? Abonnez-vous et envoyez des likes pour la suite !`);if(!ok(g))return;await wait(2500);return}
   if(st.t==='end'){chime();const top=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
-    await speak(`Merci d'avoir joué !${top?` Bravo à ${top[0]}, le meilleur joueur !`:''} Abonnez-vous à QuizDin pour le prochain quiz.`);if(!ok(g))return;await wait(7000);return}
+    await speak(`Merci d'avoir joué !${top?' Bravo au meilleur joueur !':''} Abonnez-vous à QuizDin pour le prochain quiz.`);if(!ok(g))return;await wait(7000);return}
   const q=Z.qs[st.i];tone(520,.15,.15,'triangle');
   let t=`Question ${st.i+1}. ${q.q}`;if($('readA').checked)t+=' '+q.a.map((a,j)=>`${L[j]} : ${a}.`).join(' ');
   await speak(t);if(!ok(g))return;
@@ -297,7 +297,7 @@ function cheer(kind,name){
     T={bravo:['Bonne réponse !',name],gift:['Merci pour le cadeau',name],hello:['Bienvenue dans le live',name],follow:['Merci pour l\'abonnement',name]}[kind];
     if(kind==='bravo'){score[name]=(score[name]||0)+1;store.set('qd-score',score);T[0]=`Bonne réponse ! ${score[name]} pt${score[name]>1?'s':''}`}
     recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent();
-    V={bravo:`Bravo ${name} !`,gift:`Merci ${name} pour le cadeau !`,hello:`Bienvenue ${name} !`,follow:`Merci ${name} pour l'abonnement !`}[kind];
+    V={bravo:'Bravo !',gift:'Merci pour le cadeau !',hello:'Bienvenue !',follow:'Merci pour l\'abonnement !'}[kind]; /* le pseudo est affiché, pas prononcé */
   }
   $('cgs').textContent=T[0];$('cgn').textContent=T[1];
   cg.classList.add('on');send({t:'cg',s:$('cgs').textContent,n:$('cgn').textContent});clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4000);
@@ -330,8 +330,8 @@ function banner(small,big,voice){
   chime();if(!voice)return;const u=utter(voice);if(u)speechSynthesis.speak(u)}
 function sayMsg(m){
   const name=$('who').value.trim().replace(/^@+/,'');
-  if(m.big){banner(name||m.sub||'',m.big,m.mute?null:(name?name+', ':'')+m.big)}
-  else{const top=name?m.t:(m.tAll||m.t),big=name||m.all;banner(top,big,m.mute?null:`${top} ${big}`)}
+  if(m.big){banner(name||m.sub||'',m.big,m.mute?null:m.big)}
+  else{const top=name?m.t:(m.tAll||m.t),big=name||m.all;banner(top,big,m.mute?null:(name?top:`${top} ${big}`))}
   if(name){recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent()}
   $('who').value=''}
 function drawMine(){$('mine').innerHTML=mine.map((t,i)=>`<button data-i="${i}">${esc(t)}</button><button class="x" data-del="${i}" title="Supprimer ce bouton">×</button>`).join('')}

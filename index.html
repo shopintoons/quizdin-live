@@ -84,6 +84,8 @@ background:radial-gradient(circle at 50% 30%,#163a86 0,transparent 60%),repeatin
     <label>Voix <select id="voice"></select></label>
     <label><input type="checkbox" id="readA" checked> Lire les réponses</label>
     <label><input type="checkbox" id="loop" checked> Recommencer</label>
+    <label>Ambiance <select id="amb"><option value="">Aucune</option><option value="rain">Pluie</option><option value="stream">Ruisseau</option><option value="both">Pluie + ruisseau</option><option value="wind">Vent</option></select></label>
+    <label>Vol. <input type="range" id="avol" min="0" max="1" step="0.05" value="0.5" style="width:70px"></label>
     <label class="f">♪ Musique<input type="file" id="mfile" accept="audio/*"></label>
     <label>Vol. <input type="range" id="mvol" min="0" max="1" step="0.05" value="0.15" style="width:70px"></label>
     <button id="hideb" title="Touche H">Cacher (H)</button>
@@ -115,7 +117,7 @@ const QUIZZES=[];
   for(const line of txt.split('\n')){const m=line.match(/^\s*QUIZ\s*:\s*(.+)$/i);
     if(m){cur={title:m[1].trim(),qs:[]};QUIZZES.push(cur);continue}
     if(!cur||!line.includes('|'))continue;const p=line.split('|').map(x=>x.trim());const k=L.indexOf((p[5]||'').toUpperCase());
-    if(p.length>=6&&k>=0&&p.slice(0,5).every(Boolean))cur.qs.push({q:p[0],a:p.slice(1,5),k})}
+    if(p.length>=6&&k>=0&&p.slice(0,5).every(Boolean))cur.qs.push({q:p[0],a0:p.slice(1,5),k0:k,a:p.slice(1,5),k})}
 })();
 const qsel=$('quiz');
 const okQ=QUIZZES.filter(z=>z.qs.length);
@@ -133,6 +135,38 @@ let ac;function tone(f,d=.12,v=.18,type='sine'){try{ac=ac||new AudioContext();co
 const chime=()=>[660,880,1320].forEach((f,i)=>setTimeout(()=>tone(f,.35,.2,'triangle'),i*110));
 const fanfare=()=>[523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,.2,'triangle'),i*95));
 
+/* ---------- ambiance (pluie, ruisseau, vent) fabriquée par la page ---------- */
+let ambG=null,amb=null,bufs={};
+function actx(){ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();return ac}
+function nbuf(type){if(bufs[type])return bufs[type];const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);let l=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;if(type==='brown'){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return bufs[type]=b}
+function loopSrc(type){const x=ac.createBufferSource();x.buffer=nbuf(type);x.loop=true;x.start();return x}
+function filt(type,f,q=1){const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
+function gain(v){const g=ac.createGain();g.gain.value=v;return g}
+function chain(...n){for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1]}
+function stopAmb(){if(!amb)return;amb.t.forEach(clearInterval);amb.s.forEach(x=>{try{x.stop()}catch(e){}});amb.out.disconnect();amb=null}
+function startAmb(kind){stopAmb();if(!kind)return;actx();
+  if(!ambG){ambG=gain(+$('avol').value);ambG.connect(ac.destination)}
+  const out=gain(1);out.connect(ambG);const A={s:[],t:[],out};const now=()=>ac.currentTime;
+  if(kind==='rain'||kind==='both'){
+    const x=loopSrc('white');A.s.push(x);chain(x,filt('highpass',700),filt('lowpass',6500),gain(.22),out);
+    A.t.push(setInterval(()=>{for(let k=0;k<3;k++){if(Math.random()<.5)continue;const b=ac.createBufferSource();b.buffer=nbuf('white');
+      const g=gain(0),t=now()+Math.random()*.04;chain(b,filt('bandpass',1500+Math.random()*4500,6),g,out);
+      g.gain.setValueAtTime(.18+Math.random()*.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.035);b.start(t,Math.random()*3,.05)}},45))}
+  if(kind==='stream'||kind==='both'){
+    const r=loopSrc('brown');A.s.push(r);chain(r,filt('lowpass',600),gain(.35),out);
+    const x=loopSrc('white');A.s.push(x);
+    const bands=[0,1,2,3].map(()=>{const f=filt('bandpass',600,7),g=gain(0);chain(x,f,g,out);return{f,g}});
+    A.t.push(setInterval(()=>{for(const b of bands){b.f.frequency.setTargetAtTime(350+Math.random()*1400,now(),.04);b.g.gain.setTargetAtTime(Math.random()<.35?0:.5+Math.random()*.8,now(),.06)}},110))}
+  if(kind==='wind'){
+    const x=loopSrc('brown');A.s.push(x);const f=filt('lowpass',500,2),g=gain(.6);chain(x,f,g,out);
+    A.t.push(setInterval(()=>{f.frequency.setTargetAtTime(250+Math.random()*800,now(),1.5);g.gain.setTargetAtTime(.3+Math.random()*.8,now(),2)},900))}
+  amb=A}
+function duck(on){if(ambG)ambG.gain.setTargetAtTime((+$('avol').value)*(on?.45:1),ac.currentTime,.3)}
+$('amb').value=store.get('qd-amb','');
+$('amb').onchange=e=>{store.set('qd-amb',e.target.value);startAmb(e.target.value)};
+$('avol').oninput=e=>{if(ambG)ambG.gain.value=+e.target.value};
+
 /* ---------- voix ---------- */
 const vs=$('voice');let voices=[];
 function loadV(){const keep=vs.value;voices=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));
@@ -141,13 +175,14 @@ function loadV(){const keep=vs.value;voices=speechSynthesis.getVoices().filter(v
 if('speechSynthesis'in window){loadV();speechSynthesis.onvoiceschanged=loadV}else vs.innerHTML='<option value="-1">Non disponible</option>';
 function utter(text){const vi=+vs.value;if(vi<0||!voices[vi])return null;const u=new SpeechSynthesisUtterance(say(text));u.voice=voices[vi];u.lang=voices[vi].lang;return u}
 function speak(text){return new Promise(res=>{const est=1500+text.length*75;const u=utter(text);if(!u){setTimeout(res,Math.min(est,2500));return}
-  let done=false;const fin=()=>{if(!done){done=true;$('mus').volume=+$('mvol').value;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,est+4000);
+  let done=false;const fin=()=>{if(!done){done=true;$('mus').volume=+$('mvol').value;duck(false);res()}};duck(true);u.onend=fin;u.onerror=fin;setTimeout(fin,est+4000);
   $('mus').volume=+$('mvol').value*.4;speechSynthesis.speak(u)})}
 
 /* ---------- déroulé ---------- */
 let gen=0,running=false,pos=0,steps=[];
 const ok=g=>g===gen&&running,wait=ms=>new Promise(r=>setTimeout(r,ms));
-function build(){steps=[{t:'intro'}];Z.qs.forEach((q,i)=>{steps.push({t:'q',i});if((i+1)%5===0&&i<Z.qs.length-1)steps.push({t:'sub'})});steps.push({t:'end'})}
+function mix(){for(const q of Z.qs){const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}q.a=o.map(x=>q.a0[x]);q.k=o.indexOf(q.k0)}}
+function build(){mix();steps=[{t:'intro'}];Z.qs.forEach((q,i)=>{steps.push({t:'q',i});if((i+1)%5===0&&i<Z.qs.length-1)steps.push({t:'sub'})});steps.push({t:'end'})}
 const scr=$('scr'),cnt=$('count');
 function board(n=5){const s=Object.entries(score).sort((a,b)=>b[1]-a[1]).slice(0,n);if(!s.length)return'';
   return `<div class="lb">${s.map(([k,v],i)=>`<div><i>${i+1}</i>${esc(k)}<span>${v} pt${v>1?'s':''}</span></div>`).join('')}</div>`}
@@ -178,11 +213,11 @@ async function run(st,g){
 }
 async function play(){const g=++gen;running=true;upd();
   while(ok(g)&&pos<steps.length){await run(steps[pos],g);if(!ok(g))return;pos++}
-  if(ok(g)){if($('loop').checked){pos=0;play()}else{running=false;pos=0;upd()}}}
+  if(ok(g)){if($('loop').checked){build();pos=0;play()}else{running=false;pos=0;upd()}}}
 function stop(){gen++;running=false;try{speechSynthesis.cancel()}catch(e){}upd()}
 function upd(){$('play').textContent=running?'❚❚ Pause':'▶ Démarrer'}
 function go(d){const was=running;stop();pos=Math.max(0,Math.min(steps.length-1,pos+d));show(steps[pos],false);if(was)play()}
-$('play').onclick=()=>{if(running){stop();$('mus').pause()}else{try{ac=ac||new AudioContext();ac.resume()}catch(e){}const m=$('mus');if(m.src)m.play().catch(()=>{});play()}};
+$('play').onclick=()=>{if(running){stop();$('mus').pause()}else{try{ac=ac||new AudioContext();ac.resume()}catch(e){}const m=$('mus');if(m.src)m.play().catch(()=>{});if($('amb').value&&!amb)startAmb($('amb').value);play()}};
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 qsel.onchange=()=>{stop();Z=okQ[+qsel.value];store.set('qd-quiz',Z.title);build();pos=0;show(steps[0],false)};
 $('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const m=$('mus');m.src=URL.createObjectURL(f);m.volume=+$('mvol').value;if(running)m.play().catch(()=>{})};

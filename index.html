@@ -76,6 +76,7 @@ button,select,input{font:inherit}
 <style>
 #bar{width:100%;background:#0c1631;border-top:1px solid #23325e;padding:8px 10px;display:grid;gap:8px;font-size:15px}
 #bar.hide{display:none}
+body.ecran #bar{display:none}
 .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 #bar button,#bar select,#bar label.f,#bar input[type=text]{min-height:40px;border-radius:10px;border:1px solid #33467e;background:#172552;color:var(--ink);padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 #bar input[type=text]{cursor:text;width:170px;font-size:16px}
@@ -91,6 +92,7 @@ button,select,input{font:inherit}
 <div id="bar">
   <div class="row">
     <label>Quiz <select id="quiz"></select></label>
+    <button id="openScreen" title="Ouvre une fenêtre avec seulement le quiz, à capturer dans LIVE Studio">📺 Ouvrir l'écran du live</button>
     <button class="main" id="play">▶ Démarrer</button>
     <button id="prev" title="Question précédente (←)">◀</button>
     <button id="next" title="Question suivante (→)">▶</button>
@@ -133,6 +135,10 @@ button,select,input{font:inherit}
 const L='ABCD',$=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const say=s=>String(s).replace(/ﷺ/g,', paix et salut sur lui,').replace(/@/g,'');
+const isScreen=location.hash==='#ecran';
+const bc='BroadcastChannel'in window?new BroadcastChannel('quizdin-live'):null;
+const send=m=>{if(bc&&!isScreen)bc.postMessage(m)};
+function sync(){send({t:'full',cls:$('stage').className,bgx:$('bgx').innerHTML,count:$('count').textContent,scr:$('scr').innerHTML})}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- lecture du fichier quizzes.js ---------- */
@@ -163,7 +169,7 @@ const DECOR={
  jardin:()=>`<svg viewBox="0 0 540 300"><path d="M0 200Q130 140 270 190T540 170V300H0z" fill="#145c40"/><path d="M0 250Q160 210 320 250T540 240V300H0z" fill="#0b3f2c"/></svg>`+Array.from({length:10},()=>{const r=20+Math.random()*50;return`<i class="bk" style="width:${r}px;height:${r}px;left:${Math.random()*90}%;top:${10+Math.random()*70}%;animation-delay:${(Math.random()*8).toFixed(1)}s"></i>`}).join(''),
  aube:()=>`<svg viewBox="0 0 540 260"><path d="M0 170Q120 120 250 160T540 140V260H0z" fill="#b48ac9" opacity=".7"/><path d="M0 210Q160 170 330 205T540 200V260H0z" fill="#8a6bb5" opacity=".8"/></svg>`,
  ocean:()=>`<svg viewBox="0 0 540 260"><path d="M0 120Q70 100 135 120T270 120T405 120T540 120V260H0z" fill="#0f5e80" opacity=".8"/><path d="M0 170Q70 150 135 170T270 170T405 170T540 170V260H0z" fill="#0a4664"/><path d="M0 220Q70 205 135 220T270 220T405 220T540 220V260H0z" fill="#06324a"/></svg>`};
-function setTheme(t){if(!DECOR[t]&&t!=='motif')t='motif';stage.className='th-'+t;$('bgx').innerHTML=DECOR[t]?DECOR[t]():'';$('theme').value=t;store.set('qd-theme',t)}
+function setTheme(t){if(!DECOR[t]&&t!=='motif')t='motif';stage.className='th-'+t;$('bgx').innerHTML=DECOR[t]?DECOR[t]():'';$('theme').value=t;store.set('qd-theme',t);sync()}
 $('theme').onchange=e=>setTheme(e.target.value);
 setTheme(store.get('qd-theme','motif'));
 
@@ -244,7 +250,7 @@ function show(st,reveal){
   else if(st.t==='sub'){cnt.textContent='Pause';const b=board(3);scr.innerHTML=`<div class="big pop"><h1>Tu aimes<br><span>ce quiz ?</span></h1><p>Abonne-toi et envoie des likes<br>pour la suite !</p>${b?'<p>Meilleurs joueurs</p>'+b:''}</div>`}
   else if(st.t==='board'){cnt.textContent='Classement';scr.innerHTML=`<div class="big pop"><h1>Meilleurs<br><span>joueurs</span></h1>${board(6)||'<p>Pas encore de points</p>'}</div>`}
   else{cnt.textContent='Fin';const b=board(5);scr.innerHTML=`<div class="big pop"><h1>Merci<br><span>d'avoir joué !</span></h1>${b?'<p>Meilleurs joueurs</p>'+b:'<p>Abonne-toi à QuizDin<br>pour le prochain quiz</p>'}</div>`}
-}
+sync()}
 async function run(st,g){
   show(st,false);
   if(st.t==='intro'){await speak(`Bienvenue sur QuizDin ! Le grand quiz : ${Z.title}. Répondez dans le chat avec A, B, C ou D. Bonne chance !`);if(!ok(g))return;await wait(1500);return}
@@ -255,7 +261,7 @@ async function run(st,g){
   let t=`Question ${st.i+1}. ${q.q}`;if($('readA').checked)t+=' '+q.a.map((a,j)=>`${L[j]} : ${a}.`).join(' ');
   await speak(t);if(!ok(g))return;
   const T=+$('dur').value,fg=$('fg'),sec=$('sec');
-  for(let s=T;s>0;s--){sec.textContent=s;fg.style.strokeDashoffset=314*(1-s/T);fg.style.stroke=s<=3?'#ff5d6c':'';tone(s<=3?990:740,.06,s<=3?.2:.08,'square');await wait(1000);if(!ok(g))return}
+  for(let s=T;s>0;s--){sec.textContent=s;fg.style.strokeDashoffset=314*(1-s/T);fg.style.stroke=s<=3?'#ff5d6c':'';send({t:'tick',sec:s,off:fg.style.strokeDashoffset,stroke:fg.style.stroke});tone(s<=3?990:740,.06,s<=3?.2:.08,'square');await wait(1000);if(!ok(g))return}
   show(st,true);chime();
   await speak(`La bonne réponse était ${L[q.k]} : ${q.a[q.k]}.`);if(!ok(g))return;await wait(3500);
 }
@@ -294,8 +300,8 @@ function cheer(kind,name){
     V={bravo:`Bravo ${name} !`,gift:`Merci ${name} pour le cadeau !`,hello:`Bienvenue ${name} !`,follow:`Merci ${name} pour l'abonnement !`}[kind];
   }
   $('cgs').textContent=T[0];$('cgn').textContent=T[1];
-  cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4000);
-  fanfare();confetti();
+  cg.classList.add('on');send({t:'cg',s:$('cgs').textContent,n:$('cgn').textContent});clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4000);
+  fanfare();confetti();send({t:'conf'});
   const u=utter(V);if(u)speechSynthesis.speak(u);
   $('who').value='';
 }
@@ -320,7 +326,7 @@ const PRE=[
 let mine=store.get('qd-mine',[]);
 function banner(small,big,voice){
   $('cgs').textContent=small;$('cgn').textContent=big;
-  cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4500);
+  cg.classList.add('on');send({t:'cg',s:$('cgs').textContent,n:$('cgn').textContent});clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4500);
   chime();if(!voice)return;const u=utter(voice);if(u)speechSynthesis.speak(u)}
 function sayMsg(m){
   const name=$('who').value.trim().replace(/^@+/,'');
@@ -345,13 +351,23 @@ $('cBoard').onclick=()=>{const was=running;stop();show({t:'board'});chime();if(w
 let armed=0;$('cReset').onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent='Sûr ? Re-clique';setTimeout(()=>e.target.textContent='Remettre à zéro',3000);return}
   score={};recent=[];store.set('qd-score',score);store.set('qd-recent',recent);drawRecent();e.target.textContent='Remettre à zéro'};
 
-addEventListener('keydown',e=>{if(e.target.matches('input[type=text]'))return;
+addEventListener('keydown',e=>{if(isScreen||e.target.matches('input[type=text]'))return;
   if(e.key==='h'||e.key==='H'){$('bar').classList.toggle('hide');fit()}
   else if(e.key==='f'||e.key==='F'){e.preventDefault();$('bar').classList.remove('hide');fit();$('who').focus()}
   else if(e.key==='m'||e.key==='M'){e.preventDefault();$('bar').classList.remove('hide');fit();$('mtxt').focus()}
   else if(e.key===' '){e.preventDefault();$('play').click()}
   else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)});
 
+/* ---------- écran du live (2e fenêtre) ---------- */
+$('openScreen').onclick=()=>{const w=window.open(location.href.split('#')[0]+'#ecran','quizdin_ecran','width=480,height=860');if(!w)alert('Autorise les fenêtres pop-up pour ce site.');else setTimeout(sync,800)};
+if(bc&&!isScreen)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')sync()};
+if(isScreen){document.body.classList.add('ecran');document.title='ÉCRAN LIVE QuizDin';
+  if(bc)bc.onmessage=e=>{const d=e.data;if(!d)return;
+    if(d.t==='full'){stage.className=d.cls;$('bgx').innerHTML=d.bgx;$('count').textContent=d.count;$('scr').innerHTML=d.scr}
+    else if(d.t==='tick'){const fg=$('fg'),sc=$('sec');if(fg){fg.style.strokeDashoffset=d.off;fg.style.stroke=d.stroke}if(sc)sc.textContent=d.sec}
+    else if(d.t==='cg'){$('cgs').textContent=d.s;$('cgn').textContent=d.n;cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4500)}
+    else if(d.t==='conf')confetti()};
+  setTimeout(()=>bc&&bc.postMessage({t:'hello'}),300)}
 drawRecent();build();
 if(!okQ.length)scr.innerHTML='<div class="big"><h1>Aucun quiz</h1><p>Vérifie le fichier quizzes.js</p></div>';else show(steps[0],false);
 fit();

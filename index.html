@@ -199,14 +199,20 @@ function tick(){cx.clearRect(0,0,540,960);parts=parts.filter(p=>p.l-->0&&p.y<100
   for(const p of parts){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()}
   raf=parts.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,540,960)}
 function cheer(kind,name){
-  name=(name||$('who').value).trim().replace(/^@+/,'');if(!name){$('who').focus();return}
-  const T={bravo:['Bonne réponse !',`Bravo ${name} !`],gift:['Merci pour le cadeau',name],hello:['Bienvenue dans le live',name],follow:['Merci pour l\'abonnement',name]}[kind];
-  if(kind==='bravo'){score[name]=(score[name]||0)+1;store.set('qd-score',score);T[0]=`Bonne réponse ! ${score[name]} pt${score[name]>1?'s':''}`}
-  recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent();
-  $('cgs').textContent=T[0];$('cgn').textContent=kind==='bravo'?name:T[1];
+  name=(name||$('who').value).trim().replace(/^@+/,'');
+  let T,V;
+  if(!name){ /* sans pseudo : message pour tout le monde */
+    T={bravo:['Bonne réponse','Bravo à tous !'],gift:['Merci pour','les cadeaux !'],hello:['Bienvenue','à tous !'],follow:['Merci pour','les abonnements !']}[kind];
+    V={bravo:'Bravo à tous !',gift:'Merci pour les cadeaux !',hello:'Bienvenue à tous dans le live !',follow:'Merci pour les abonnements !'}[kind];
+  }else{
+    T={bravo:['Bonne réponse !',name],gift:['Merci pour le cadeau',name],hello:['Bienvenue dans le live',name],follow:['Merci pour l\'abonnement',name]}[kind];
+    if(kind==='bravo'){score[name]=(score[name]||0)+1;store.set('qd-score',score);T[0]=`Bonne réponse ! ${score[name]} pt${score[name]>1?'s':''}`}
+    recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent();
+    V={bravo:`Bravo ${name} !`,gift:`Merci ${name} pour le cadeau !`,hello:`Bienvenue ${name} !`,follow:`Merci ${name} pour l'abonnement !`}[kind];
+  }
+  $('cgs').textContent=T[0];$('cgn').textContent=T[1];
   cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4000);
   fanfare();confetti();
-  const V={bravo:`Bravo ${name} !`,gift:`Merci ${name} pour le cadeau !`,hello:`Bienvenue ${name} !`,follow:`Merci ${name} pour l'abonnement !`}[kind];
   const u=utter(V);if(u)speechSynthesis.speak(u);
   $('who').value='';
 }

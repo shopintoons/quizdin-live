@@ -123,6 +123,7 @@ button,select,input{font:inherit}
     <input type="text" id="mtxt" placeholder="Écris ton message (touche M)" autocomplete="off" style="width:230px">
     <button class="pk" id="mshow" title="Entrée">Afficher</button>
     <button id="mkeep">+ Garder en bouton</button>
+    <label><input type="checkbox" id="mvoice"> Voix pour mes messages</label>
   </div>
 </div>
 <audio id="mus" loop></audio>
@@ -305,14 +306,14 @@ $('who').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cheer('bravo')}els
 
 /* ---------- messages (Salam, Barak Allahou fik...) ---------- */
 const PRE=[
- {b:'Salam',t:'Assalamou alaykoum',all:'à tous !'},
- {b:'Wa alaykoum salam',t:'Wa alaykoum salam',all:'à tous !'},
- {b:'Barak Allahou fik',t:'Barak Allahou fik',tAll:'Barak Allahou fikoum',all:'à tous !'},
- {b:'Jazak Allahou khayran',t:'Jazak Allahou khayran',tAll:'Jazakoum Allahou khayran',all:'à tous !'},
- {b:'Inchallah',big:'Inchallah !'},
- {b:'Machallah',big:'Machallah !'},
- {b:'Alhamdoulillah',big:'Alhamdoulillah !'},
- {b:'Subhanallah',big:'Subhanallah !'},
+ {b:'Salam',mute:1,t:'Assalamou alaykoum',all:'à tous !'},
+ {b:'Wa alaykoum salam',mute:1,t:'Wa alaykoum salam',all:'à tous !'},
+ {b:'Barak Allahou fik',mute:1,t:'Barak Allahou fik',tAll:'Barak Allahou fikoum',all:'à tous !'},
+ {b:'Jazak Allahou khayran',mute:1,t:'Jazak Allahou khayran',tAll:'Jazakoum Allahou khayran',all:'à tous !'},
+ {b:'Inchallah',mute:1,big:'Inchallah !'},
+ {b:'Machallah',mute:1,big:'Machallah !'},
+ {b:'Alhamdoulillah',mute:1,big:'Alhamdoulillah !'},
+ {b:'Subhanallah',mute:1,big:'Subhanallah !'},
  {b:'Merci pour les likes',t:'Merci pour les likes',tAll:'Merci pour',all:'les likes !'},
  {b:'Bonne chance',t:'Bonne chance',all:'à tous !'},
  {b:'Abonne-toi',big:'Abonne-toi !',sub:'pour ne rater aucun quiz'}];
@@ -320,11 +321,11 @@ let mine=store.get('qd-mine',[]);
 function banner(small,big,voice){
   $('cgs').textContent=small;$('cgn').textContent=big;
   cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4500);
-  chime();const u=utter(voice);if(u)speechSynthesis.speak(u)}
+  chime();if(!voice)return;const u=utter(voice);if(u)speechSynthesis.speak(u)}
 function sayMsg(m){
   const name=$('who').value.trim().replace(/^@+/,'');
-  if(m.big){banner(name||m.sub||'',m.big,(name?name+', ':'')+m.big)}
-  else{const top=name?m.t:(m.tAll||m.t),big=name||m.all;banner(top,big,`${top} ${big}`)}
+  if(m.big){banner(name||m.sub||'',m.big,m.mute?null:(name?name+', ':'')+m.big)}
+  else{const top=name?m.t:(m.tAll||m.t),big=name||m.all;banner(top,big,m.mute?null:`${top} ${big}`)}
   if(name){recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent()}
   $('who').value=''}
 function drawMine(){$('mine').innerHTML=mine.map((t,i)=>`<button data-i="${i}">${esc(t)}</button><button class="x" data-del="${i}" title="Supprimer ce bouton">×</button>`).join('')}
@@ -332,11 +333,13 @@ $('pre').innerHTML=PRE.map((m,i)=>`<button data-p="${i}">${esc(m.b)}</button>`).
 $('pre').onclick=e=>{const b=e.target.closest('button');if(b)sayMsg(PRE[+b.dataset.p])};
 $('mine').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.del!==undefined){mine.splice(+b.dataset.del,1);store.set('qd-mine',mine);drawMine();return}
-  sayMsg({big:mine[+b.dataset.i]})};
-function showTyped(){const t=$('mtxt').value.trim();if(!t){$('mtxt').focus();return}sayMsg({big:t})}
+  sayMsg({big:mine[+b.dataset.i],mute:!$('mvoice').checked})};
+function showTyped(){const t=$('mtxt').value.trim();if(!t){$('mtxt').focus();return}sayMsg({big:t,mute:!$('mvoice').checked})}
 $('mshow').onclick=showTyped;
 $('mtxt').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();showTyped()}else if(e.key==='Escape')e.target.blur()};
 $('mkeep').onclick=()=>{const t=$('mtxt').value.trim();if(!t){$('mtxt').focus();return}if(!mine.includes(t)){mine.push(t);store.set('qd-mine',mine);drawMine()}$('mtxt').value=''};
+try{$('mvoice').checked=store.get('qd-mvoice',false)}catch(e){}
+$('mvoice').onchange=e=>store.set('qd-mvoice',e.target.checked);
 drawMine();
 $('cBoard').onclick=()=>{const was=running;stop();show({t:'board'});chime();if(was)setTimeout(()=>{show(steps[pos],false);play()},6000)};
 let armed=0;$('cReset').onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent='Sûr ? Re-clique';setTimeout(()=>e.target.textContent='Remettre à zéro',3000);return}

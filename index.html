@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiz live QuizDin</title>
+<meta name="claude:search" content="Écran de quiz vertical au format TikTok pour animer un live sans parler : une voix lit les questions, un compte à rebours tourne et la bonne réponse s'affiche toute seule. Plusieurs quiz au choix, un bouton pour féliciter un spectateur par son pseudo avec confettis, et un classement des meilleurs joueurs. Ressemble à un jeu télévisé de questions à choix multiples.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071433;--card:#0f2557;--gold:#f6c445;--ink:#f4f6ff;--soft:#a9b6e0;--ok:#2fd479;--teal:#19b6c9;--pink:#ff4f8b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;height:100vh;background:#030a1c;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,select,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#wrap{flex:1;width:100%;position:relative;overflow:hidden}
+#stage{width:540px;height:960px;position:absolute;left:50%;top:50%;overflow:hidden;
+background:radial-gradient(circle at 50% 30%,#163a86 0,transparent 60%),repeating-conic-gradient(from 22.5deg at 50% 50%,#0b1c47 0 45deg,var(--bg) 0 90deg);background-size:100% 100%,90px 90px}
+.top{position:absolute;inset:26px 26px auto;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:700;font-size:34px}.logo b{color:var(--gold)}
+.pill{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.18);padding:6px 16px;border-radius:99px;font-size:20px;font-weight:600}
+.scr{position:absolute;inset:100px 26px 30px;display:flex;flex-direction:column;gap:18px}
+.q{background:var(--ink);color:#0a1840;border-radius:26px;padding:26px 24px;font-size:33px;font-weight:600;line-height:1.15;text-align:center;min-height:200px;display:grid;place-items:center;box-shadow:0 10px 0 #a8b4dc}
+.ans{display:grid;gap:14px}
+.a{display:flex;align-items:center;gap:16px;background:var(--card);border:3px solid #2a4590;border-radius:20px;padding:12px 16px;font-size:29px;font-weight:600;transition:.4s}
+.a i{font-style:normal;flex:none;width:52px;height:52px;border-radius:14px;background:var(--gold);color:#0a1840;display:grid;place-items:center;font-size:30px;font-weight:700}
+.a.ok{background:var(--ok);border-color:#c9ffe0;color:#06301a;transform:scale(1.04)}.a.ok i{background:#fff}
+.a.no{opacity:.28}
+.bot{margin-top:auto;display:flex;align-items:center;gap:20px}
+.ring{width:120px;height:120px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}.ring .bg{stroke:rgba(255,255,255,.12)}
+.ring .fg{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:314;transition:stroke-dashoffset 1s linear,stroke .3s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:46px}
+.hint{font-size:25px;font-weight:600;line-height:1.2}.hint span{color:var(--gold)}
+.big{margin:auto 0;text-align:center;display:grid;gap:22px;justify-items:center}
+.big h1{font-size:58px;line-height:1.02;margin:0}.big h1 span{color:var(--gold)}
+.big p{font-size:30px;margin:0;color:var(--soft);line-height:1.25}
+.chips{display:flex;gap:14px}.chips i{font-style:normal;width:74px;height:74px;border-radius:18px;background:var(--gold);color:#0a1840;display:grid;place-items:center;font-size:42px;font-weight:700}
+.lb{width:100%;display:grid;gap:10px;margin-top:6px}
+.lb div{display:flex;align-items:center;gap:14px;background:var(--card);border:2px solid #2a4590;border-radius:16px;padding:10px 16px;font-size:26px;font-weight:600}
+.lb div i{font-style:normal;color:var(--gold);width:34px}.lb div span{margin-left:auto;color:var(--gold)}
+.pop{animation:pop .45s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}}
+/* félicitations */
+#cg{position:absolute;left:20px;right:20px;top:10px;z-index:5;display:flex;justify-content:center;pointer-events:none;transform:translateY(-160%);transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+#cg.on{transform:none}
+#cg>div{background:linear-gradient(135deg,var(--pink),#ff9a3d);border:4px solid #fff;border-radius:26px;padding:8px 26px;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5);max-width:100%}
+#cg small{display:block;font-size:24px;font-weight:600}
+#cg b{display:block;font-size:44px;line-height:1.05;overflow-wrap:anywhere}
+#cf{position:absolute;inset:0;z-index:4;pointer-events:none}
+</style>
+<div id="wrap"><div id="stage">
+  <div class="top"><div class="logo">Quiz<b>Din</b></div><div class="pill" id="count">Prêt</div></div>
+  <div class="scr" id="scr"></div>
+  <canvas id="cf" width="540" height="960"></canvas>
+  <div id="cg"><div><small id="cgs"></small><b id="cgn"></b></div></div>
+</div></div>
+
+<style>
+#bar{width:100%;background:#0c1631;border-top:1px solid #23325e;padding:8px 10px;display:grid;gap:8px;font-size:15px}
+#bar.hide{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+#bar button,#bar select,#bar label.f,#bar input[type=text]{min-height:40px;border-radius:10px;border:1px solid #33467e;background:#172552;color:var(--ink);padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#bar input[type=text]{cursor:text;width:170px;font-size:16px}
+#bar button.main{background:var(--gold);color:#0a1840;border-color:var(--gold);font-weight:700;padding:0 18px}
+#bar button.pk{background:var(--pink);border-color:var(--pink);font-weight:700}
+#bar label{display:inline-flex;align-items:center;gap:6px;color:var(--soft)}
+#bar input[type=file]{display:none}
+.tag{color:var(--gold);font-weight:700}
+#recent button{min-height:34px!important;font-size:14px;padding:0 10px!important}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+</style>
+<div id="bar">
+  <div class="row">
+    <label>Quiz <select id="quiz"></select></label>
+    <button class="main" id="play">▶ Démarrer</button>
+    <button id="prev" title="Question précédente (←)">◀</button>
+    <button id="next" title="Question suivante (→)">▶</button>
+    <label>Temps <select id="dur"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> s</label>
+    <label>Voix <select id="voice"></select></label>
+    <label><input type="checkbox" id="readA" checked> Lire les réponses</label>
+    <label><input type="checkbox" id="loop" checked> Recommencer</label>
+    <label class="f">♪ Musique<input type="file" id="mfile" accept="audio/*"></label>
+    <label>Vol. <input type="range" id="mvol" min="0" max="1" step="0.05" value="0.15" style="width:70px"></label>
+    <button id="hideb" title="Touche H">Cacher (H)</button>
+  </div>
+  <div class="row">
+    <span class="tag">Féliciter</span>
+    <input type="text" id="who" placeholder="Pseudo (touche F)" autocomplete="off">
+    <button class="pk" id="cBravo" title="Entrée">Bravo ! +1 pt</button>
+    <button id="cGift">Merci cadeau</button>
+    <button id="cHello">Bienvenue</button>
+    <button id="cFollow">Merci abonné</button>
+    <button id="cBoard">Afficher classement</button>
+    <button id="cReset">Remettre à zéro</button>
+    <span id="recent" class="row"></span>
+  </div>
+</div>
+<audio id="mus" loop></audio>
+<script src="quizzes.js"></script>
+<script>
+{
+const L='ABCD',$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=s=>String(s).replace(/ﷺ/g,', paix et salut sur lui,').replace(/@/g,'');
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- lecture du fichier quizzes.js ---------- */
+const QUIZZES=[];
+(function(){const txt=typeof MES_QUIZ==='string'?MES_QUIZ:'';let cur=null;
+  for(const line of txt.split('\n')){const m=line.match(/^\s*QUIZ\s*:\s*(.+)$/i);
+    if(m){cur={title:m[1].trim(),qs:[]};QUIZZES.push(cur);continue}
+    if(!cur||!line.includes('|'))continue;const p=line.split('|').map(x=>x.trim());const k=L.indexOf((p[5]||'').toUpperCase());
+    if(p.length>=6&&k>=0&&p.slice(0,5).every(Boolean))cur.qs.push({q:p[0],a:p.slice(1,5),k})}
+})();
+const qsel=$('quiz');
+const okQ=QUIZZES.filter(z=>z.qs.length);
+qsel.innerHTML=okQ.map((z,i)=>`<option value="${i}">${esc(z.title)} (${z.qs.length})</option>`).join('');
+let Z=okQ[0]||{title:'Aucun quiz',qs:[]};
+const last=store.get('qd-quiz','');const li=okQ.findIndex(z=>z.title===last);if(li>0){qsel.value=li;Z=okQ[li]}
+
+/* ---------- taille ---------- */
+const stage=$('stage'),wrap=$('wrap');
+function fit(){const s=Math.min(wrap.clientWidth/540,wrap.clientHeight/960);stage.style.transform=`translate(-50%,-50%) scale(${s})`}
+const ro=new ResizeObserver(fit);ro.observe(wrap);
+
+/* ---------- sons ---------- */
+let ac;function tone(f,d=.12,v=.18,type='sine'){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const chime=()=>[660,880,1320].forEach((f,i)=>setTimeout(()=>tone(f,.35,.2,'triangle'),i*110));
+const fanfare=()=>[523,659,784,1047,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.22,.2,'triangle'),i*95));
+
+/* ---------- voix ---------- */
+const vs=$('voice');let voices=[];
+function loadV(){const keep=vs.value;voices=speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang));
+  vs.innerHTML='<option value="-1">Muette</option>'+voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join('');
+  const nat=voices.findIndex(v=>/natural|online/i.test(v.name));vs.value=keep&&keep!=='-1'&&voices[keep]?keep:(nat>=0?nat:(voices.length?0:-1))}
+if('speechSynthesis'in window){loadV();speechSynthesis.onvoiceschanged=loadV}else vs.innerHTML='<option value="-1">Non disponible</option>';
+function utter(text){const vi=+vs.value;if(vi<0||!voices[vi])return null;const u=new SpeechSynthesisUtterance(say(text));u.voice=voices[vi];u.lang=voices[vi].lang;return u}
+function speak(text){return new Promise(res=>{const est=1500+text.length*75;const u=utter(text);if(!u){setTimeout(res,Math.min(est,2500));return}
+  let done=false;const fin=()=>{if(!done){done=true;$('mus').volume=+$('mvol').value;res()}};u.onend=fin;u.onerror=fin;setTimeout(fin,est+4000);
+  $('mus').volume=+$('mvol').value*.4;speechSynthesis.speak(u)})}
+
+/* ---------- déroulé ---------- */
+let gen=0,running=false,pos=0,steps=[];
+const ok=g=>g===gen&&running,wait=ms=>new Promise(r=>setTimeout(r,ms));
+function build(){steps=[{t:'intro'}];Z.qs.forEach((q,i)=>{steps.push({t:'q',i});if((i+1)%5===0&&i<Z.qs.length-1)steps.push({t:'sub'})});steps.push({t:'end'})}
+const scr=$('scr'),cnt=$('count');
+function board(n=5){const s=Object.entries(score).sort((a,b)=>b[1]-a[1]).slice(0,n);if(!s.length)return'';
+  return `<div class="lb">${s.map(([k,v],i)=>`<div><i>${i+1}</i>${esc(k)}<span>${v} pt${v>1?'s':''}</span></div>`).join('')}</div>`}
+function show(st,reveal){
+  if(st.t==='q'){const q=Z.qs[st.i];cnt.textContent=`Question ${st.i+1}/${Z.qs.length}`;
+    scr.innerHTML=`<div class="q pop">${esc(q.q)}</div><div class="ans">${q.a.map((a,j)=>`<div class="a ${reveal?(j===q.k?'ok':'no'):''}"><i>${L[j]}</i>${esc(a)}</div>`).join('')}</div>
+    <div class="bot"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="fg" id="fg" cx="60" cy="60" r="50"/></svg><b id="sec">${reveal?'✓':$('dur').value}</b></div>
+    <div class="hint">${reveal?`Bonne réponse : <span>${L[q.k]}</span>`:'Écris <span>A, B, C ou D</span><br>dans le chat'}</div></div>`;
+    if(reveal)$('fg').style.strokeDashoffset=314}
+  else if(st.t==='intro'){cnt.textContent='Live quiz';scr.innerHTML=`<div class="big pop"><h1>Le grand quiz<br><span>${esc(Z.title)}</span></h1><p>Réponds dans le chat avec</p><div class="chips">${[...L].map(x=>`<i>${x}</i>`).join('')}</div><p>${Z.qs.length} questions · bonne chance !</p></div>`}
+  else if(st.t==='sub'){cnt.textContent='Pause';const b=board(3);scr.innerHTML=`<div class="big pop"><h1>Tu aimes<br><span>ce quiz ?</span></h1><p>Abonne-toi et envoie des likes<br>pour la suite !</p>${b?'<p>Meilleurs joueurs</p>'+b:''}</div>`}
+  else if(st.t==='board'){cnt.textContent='Classement';scr.innerHTML=`<div class="big pop"><h1>Meilleurs<br><span>joueurs</span></h1>${board(6)||'<p>Pas encore de points</p>'}</div>`}
+  else{cnt.textContent='Fin';const b=board(5);scr.innerHTML=`<div class="big pop"><h1>Merci<br><span>d'avoir joué !</span></h1>${b?'<p>Meilleurs joueurs</p>'+b:'<p>Abonne-toi à QuizDin<br>pour le prochain quiz</p>'}</div>`}
+}
+async function run(st,g){
+  show(st,false);
+  if(st.t==='intro'){await speak(`Bienvenue sur QuizDin ! Le grand quiz : ${Z.title}. Répondez dans le chat avec A, B, C ou D. Bonne chance !`);if(!ok(g))return;await wait(1500);return}
+  if(st.t==='sub'){chime();await speak(`Vous aimez ce quiz ? Abonnez-vous et envoyez des likes pour la suite !`);if(!ok(g))return;await wait(2500);return}
+  if(st.t==='end'){chime();const top=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
+    await speak(`Merci d'avoir joué !${top?` Bravo à ${top[0]}, le meilleur joueur !`:''} Abonnez-vous à QuizDin pour le prochain quiz.`);if(!ok(g))return;await wait(7000);return}
+  const q=Z.qs[st.i];tone(520,.15,.15,'triangle');
+  let t=`Question ${st.i+1}. ${q.q}`;if($('readA').checked)t+=' '+q.a.map((a,j)=>`${L[j]} : ${a}.`).join(' ');
+  await speak(t);if(!ok(g))return;
+  const T=+$('dur').value,fg=$('fg'),sec=$('sec');
+  for(let s=T;s>0;s--){sec.textContent=s;fg.style.strokeDashoffset=314*(1-s/T);fg.style.stroke=s<=3?'#ff5d6c':'';tone(s<=3?990:740,.06,s<=3?.2:.08,'square');await wait(1000);if(!ok(g))return}
+  show(st,true);chime();
+  await speak(`La bonne réponse était ${L[q.k]} : ${q.a[q.k]}.`);if(!ok(g))return;await wait(3500);
+}
+async function play(){const g=++gen;running=true;upd();
+  while(ok(g)&&pos<steps.length){await run(steps[pos],g);if(!ok(g))return;pos++}
+  if(ok(g)){if($('loop').checked){pos=0;play()}else{running=false;pos=0;upd()}}}
+function stop(){gen++;running=false;try{speechSynthesis.cancel()}catch(e){}upd()}
+function upd(){$('play').textContent=running?'❚❚ Pause':'▶ Démarrer'}
+function go(d){const was=running;stop();pos=Math.max(0,Math.min(steps.length-1,pos+d));show(steps[pos],false);if(was)play()}
+$('play').onclick=()=>{if(running){stop();$('mus').pause()}else{try{ac=ac||new AudioContext();ac.resume()}catch(e){}const m=$('mus');if(m.src)m.play().catch(()=>{});play()}};
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+qsel.onchange=()=>{stop();Z=okQ[+qsel.value];store.set('qd-quiz',Z.title);build();pos=0;show(steps[0],false)};
+$('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const m=$('mus');m.src=URL.createObjectURL(f);m.volume=+$('mvol').value;if(running)m.play().catch(()=>{})};
+$('mvol').oninput=e=>{$('mus').volume=+e.target.value};
+$('hideb').onclick=()=>{$('bar').classList.add('hide');fit()};
+
+/* ---------- féliciter ---------- */
+let score=store.get('qd-score',{}),recent=store.get('qd-recent',[]);
+const cg=$('cg'),cf=$('cf'),cx=cf.getContext('2d');let cgT,parts=[],raf=0;
+function confetti(){const cols=['#f6c445','#ff4f8b','#2fd479','#19b6c9','#ffffff'];
+  for(let i=0;i<140;i++)parts.push({x:270+(Math.random()-.5)*120,y:260,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*Math.PI,s:6+Math.random()*7,c:cols[i%5],l:160});
+  if(!raf)raf=requestAnimationFrame(tick)}
+function tick(){cx.clearRect(0,0,540,960);parts=parts.filter(p=>p.l-->0&&p.y<1000);
+  for(const p of parts){p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);cx.restore()}
+  raf=parts.length?requestAnimationFrame(tick):0;if(!raf)cx.clearRect(0,0,540,960)}
+function cheer(kind,name){
+  name=(name||$('who').value).trim().replace(/^@+/,'');if(!name){$('who').focus();return}
+  const T={bravo:['Bonne réponse !',`Bravo ${name} !`],gift:['Merci pour le cadeau',name],hello:['Bienvenue dans le live',name],follow:['Merci pour l\'abonnement',name]}[kind];
+  if(kind==='bravo'){score[name]=(score[name]||0)+1;store.set('qd-score',score);T[0]=`Bonne réponse ! ${score[name]} pt${score[name]>1?'s':''}`}
+  recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent();
+  $('cgs').textContent=T[0];$('cgn').textContent=kind==='bravo'?name:T[1];
+  cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4000);
+  fanfare();confetti();
+  const V={bravo:`Bravo ${name} !`,gift:`Merci ${name} pour le cadeau !`,hello:`Bienvenue ${name} !`,follow:`Merci ${name} pour l'abonnement !`}[kind];
+  const u=utter(V);if(u)speechSynthesis.speak(u);
+  $('who').value='';
+}
+function drawRecent(){$('recent').innerHTML=recent.map(n=>`<button data-n="${esc(n)}" title="Bravo +1">${esc(n)}</button>`).join('')}
+$('recent').onclick=e=>{const b=e.target.closest('button');if(b)cheer('bravo',b.dataset.n)};
+$('cBravo').onclick=()=>cheer('bravo');$('cGift').onclick=()=>cheer('gift');$('cHello').onclick=()=>cheer('hello');$('cFollow').onclick=()=>cheer('follow');
+$('who').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cheer('bravo')}else if(e.key==='Escape')e.target.blur()};
+$('cBoard').onclick=()=>{const was=running;stop();show({t:'board'});chime();if(was)setTimeout(()=>{show(steps[pos],false);play()},6000)};
+let armed=0;$('cReset').onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent='Sûr ? Re-clique';setTimeout(()=>e.target.textContent='Remettre à zéro',3000);return}
+  score={};recent=[];store.set('qd-score',score);store.set('qd-recent',recent);drawRecent();e.target.textContent='Remettre à zéro'};
+
+addEventListener('keydown',e=>{if(e.target.matches('input[type=text]'))return;
+  if(e.key==='h'||e.key==='H'){$('bar').classList.toggle('hide');fit()}
+  else if(e.key==='f'||e.key==='F'){e.preventDefault();$('bar').classList.remove('hide');fit();$('who').focus()}
+  else if(e.key===' '){e.preventDefault();$('play').click()}
+  else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)});
+
+drawRecent();build();
+if(!okQ.length)scr.innerHTML='<div class="big"><h1>Aucun quiz</h1><p>Vérifie le fichier quizzes.js</p></div>';else show(steps[0],false);
+fit();
+}
+</script>
+</body>
+</html>

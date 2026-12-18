@@ -86,6 +86,9 @@ body.ecran #bar{display:none}
 #bar input[type=file]{display:none}
 .tag{color:var(--gold);font-weight:700}
 #mine .x{min-height:34px!important;padding:0 8px!important;margin-left:-6px;border-radius:0 10px 10px 0!important;color:#ff9db8!important}
+#players .x{min-height:34px!important;padding:0 8px!important;margin-left:-6px;border-radius:0 10px 10px 0!important;color:#ff9db8!important}
+#players .pl{min-height:34px!important;font-size:15px;padding:0 10px!important;background:#20356f!important;border-color:var(--gold)!important}
+#players .pl b{color:var(--gold);margin-left:4px}
 #recent button{min-height:34px!important;font-size:14px;padding:0 10px!important}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 </style>
@@ -111,12 +114,19 @@ body.ecran #bar{display:none}
     <span class="tag">Féliciter</span>
     <input type="text" id="who" placeholder="Pseudo (touche F)" autocomplete="off">
     <button class="pk" id="cBravo" title="Entrée">Bravo ! +1 pt</button>
+    <button id="cAlmost">Presque !</button>
+    <button id="cMiss">Dommage</button>
+    <button id="addP" title="Garde ce pseudo en bouton dans « Mes joueurs »">+ Garder le joueur</button>
     <button id="cGift">Merci cadeau</button>
     <button id="cHello">Bienvenue</button>
     <button id="cFollow">Merci abonné</button>
     <button id="cBoard">Afficher classement</button>
     <button id="cReset">Remettre à zéro</button>
     <span id="recent" class="row"></span>
+  </div>
+  <div class="row">
+    <span class="tag">Mes joueurs</span>
+    <span id="players" class="row"><span style="color:var(--soft)">Tape un pseudo puis « + Garder le joueur ». Ensuite, 1 clic sur son nom = Bravo +1</span></span>
   </div>
   <div class="row">
     <span class="tag">Messages</span>
@@ -291,23 +301,35 @@ function cheer(kind,name){
   name=(name||$('who').value).trim().replace(/^@+/,'');
   let T,V;
   if(!name){ /* sans pseudo : message pour tout le monde */
-    T={bravo:['Bonne réponse','Bravo à tous !'],gift:['Merci pour','les cadeaux !'],hello:['Bienvenue','à tous !'],follow:['Merci pour','les abonnements !']}[kind];
-    V={bravo:'Bravo à tous !',gift:'Merci pour les cadeaux !',hello:'Bienvenue à tous dans le live !',follow:'Merci pour les abonnements !'}[kind];
+    T={bravo:['Bonne réponse','Bravo à tous !'],gift:['Merci pour','les cadeaux !'],hello:['Bienvenue','à tous !'],follow:['Merci pour','les abonnements !'],almost:['Presque !','Vous y étiez presque'],miss:['Dommage','Ce sera pour la prochaine !']}[kind];
+    V={bravo:'Bravo à tous !',gift:'Merci pour les cadeaux !',hello:'Bienvenue à tous dans le live !',follow:'Merci pour les abonnements !',almost:'Presque ! Vous y étiez presque.',miss:'Dommage ! Ce sera pour la prochaine.'}[kind];
   }else{
-    T={bravo:['Bonne réponse !',name],gift:['Merci pour le cadeau',name],hello:['Bienvenue dans le live',name],follow:['Merci pour l\'abonnement',name]}[kind];
+    T={bravo:['Bonne réponse !',name],gift:['Merci pour le cadeau',name],hello:['Bienvenue dans le live',name],follow:['Merci pour l\'abonnement',name],almost:['Presque ! Tu y étais presque',name],miss:['Dommage, pas cette fois',name]}[kind];
     if(kind==='bravo'){score[name]=(score[name]||0)+1;store.set('qd-score',score);T[0]=`Bonne réponse ! ${score[name]} pt${score[name]>1?'s':''}`}
     recent=[name,...recent.filter(n=>n!==name)].slice(0,8);store.set('qd-recent',recent);drawRecent();
-    V={bravo:'Bravo !',gift:'Merci pour le cadeau !',hello:'Bienvenue !',follow:'Merci pour l\'abonnement !'}[kind]; /* le pseudo est affiché, pas prononcé */
+    V={bravo:'Bravo !',gift:'Merci pour le cadeau !',hello:'Bienvenue !',follow:'Merci pour l\'abonnement !',almost:'Presque ! Tu y étais presque.',miss:'Dommage ! Ce sera pour la prochaine.'}[kind]; /* le pseudo est affiché, pas prononcé */
   }
   $('cgs').textContent=T[0];$('cgn').textContent=T[1];
   cg.classList.add('on');send({t:'cg',s:$('cgs').textContent,n:$('cgn').textContent});clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4000);
-  fanfare();confetti();send({t:'conf'});
+  if(kind==='almost'||kind==='miss'){[523,440].forEach((f,i)=>setTimeout(()=>tone(f,.3,.15,'triangle'),i*180))}
+  else{fanfare();confetti();send({t:'conf'})}
+  drawPlayers();
   const u=utter(V);if(u)speechSynthesis.speak(u);
   $('who').value='';
 }
 function drawRecent(){$('recent').innerHTML=recent.map(n=>`<button data-n="${esc(n)}" title="Bravo +1">${esc(n)}</button>`).join('')}
 $('recent').onclick=e=>{const b=e.target.closest('button');if(b)cheer('bravo',b.dataset.n)};
-$('cBravo').onclick=()=>cheer('bravo');$('cGift').onclick=()=>cheer('gift');$('cHello').onclick=()=>cheer('hello');$('cFollow').onclick=()=>cheer('follow');
+$('cBravo').onclick=()=>cheer('bravo');$('cAlmost').onclick=()=>cheer('almost');$('cMiss').onclick=()=>cheer('miss');
+/* ---------- mes joueurs (boutons rapides) ---------- */
+let players=store.get('qd-players',[]);
+function drawPlayers(){if(!players.length)return;
+  $('players').innerHTML=players.map((n,i)=>`<button class="pl" data-i="${i}" title="Bravo +1 pour ${esc(n)}">${esc(n)}${score[n]?`<b>${score[n]}</b>`:''}</button><button class="x" data-del="${i}" title="Retirer ce joueur">×</button>`).join('')}
+$('players').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del!==undefined){players.splice(+b.dataset.del,1);store.set('qd-players',players);if(!players.length)location.reload();else drawPlayers();return}
+  cheer('bravo',players[+b.dataset.i])};
+$('addP').onclick=()=>{const n=$('who').value.trim().replace(/^@+/,'');if(!n){$('who').focus();return}
+  if(!players.includes(n)){players.push(n);store.set('qd-players',players)}drawPlayers();$('who').value='';$('who').focus()};
+$('cGift').onclick=()=>cheer('gift');$('cHello').onclick=()=>cheer('hello');$('cFollow').onclick=()=>cheer('follow');
 $('who').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();cheer('bravo')}else if(e.key==='Escape')e.target.blur()};
 
 /* ---------- messages (Salam, Barak Allahou fik...) ---------- */
@@ -368,7 +390,7 @@ if(isScreen){document.body.classList.add('ecran');document.title='ÉCRAN LIVE Qu
     else if(d.t==='cg'){$('cgs').textContent=d.s;$('cgn').textContent=d.n;cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4500)}
     else if(d.t==='conf')confetti()};
   setTimeout(()=>bc&&bc.postMessage({t:'hello'}),300)}
-drawRecent();build();
+drawRecent();drawPlayers();build();
 if(!okQ.length)scr.innerHTML='<div class="big"><h1>Aucun quiz</h1><p>Vérifie le fichier quizzes.js</p></div>';else show(steps[0],false);
 fit();
 }

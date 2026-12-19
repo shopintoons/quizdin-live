@@ -100,6 +100,12 @@ body.ecran #ael{display:none!important}
     <label class="f">📥 Importer plusieurs audios d'un coup<input type="file" id="amulti" accept="audio/*" multiple></label>
     <button id="acopyall">📋 Copier tous les textes</button>
   </div>
+  <div class="row" style="justify-content:flex-start;background:#13224d;border-radius:12px;padding:8px">
+    <span class="tag">✂️ Un seul audio pour tout le quiz :</span>
+    <button id="acopy1" class="main">1. Copier le texte pour ElevenLabs</button>
+    <label class="f">2. Importer l'audio entier (il se découpe seul)<input type="file" id="along" accept="audio/*"></label>
+    <span id="acut" style="color:var(--soft)"></span>
+  </div>
   <p style="font-size:13px">Import d'un coup : nomme tes fichiers Q1, R1, Q2, R2… (Q = question, R = réponse), plus Intro, Pause et Fin. Si les fichiers ont gardé le nom d'ElevenLabs, ils sont rangés dans l'ordre où tu les as créés, sur les lignes encore vides.</p>
   <div class="list" id="aell"></div>
   <input type="file" id="aone" accept="audio/*">
@@ -510,6 +516,35 @@ $('amulti').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.l
     if(free.length&&confirm(`${rest.length} fichier(s) n'ont pas de nom du type Q1 / R1.\nLes ranger dans l'ordre où ils ont été créés, à partir de « ${free[0].lab} » ?`)){
       for(let i=0;i<rest.length&&i<free.length;i++){await saveClip(free[i].key,rest[i]);n++}}}
   drawAel();if(!running){build();if(steps[pos])show(steps[pos],false)}};
+/* --- un seul long audio, découpé tout seul aux silences --- */
+let lastN=+store.get('qd-lastN',0)||0;
+$('acopy1').onclick=e=>{const free=aelItems().filter(x=>!CLIPS.has(x.key));if(!free.length){alert('Tous les audios de ce quiz sont déjà prêts.');return}
+  const part=[];let n=0;for(const x of free){if(part.length&&n+x.text.length>4500)break;part.push(x);n+=x.text.length+25}
+  lastN=part.length;store.set('qd-lastN',lastN);
+  copyTxt(part.map(x=>x.text).join('\n<break time="2s" />\n'),e.target);
+  $('acut').textContent=`Copié : de ${part[0].lab} à ${part[part.length-1].lab} (${part.length} phrases)`+(part.length<free.length?' — après l\'import, recopie pour la suite':'')};
+function wavBlob(x,a,b,sr){const n=b-a,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,x[a+i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}return new Blob([buf],{type:'audio/wav'})}
+$('along').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('acut').textContent='✂️ Découpage en cours…';
+  try{const buf=await actx().decodeAudioData(await f.arrayBuffer());const sr=buf.sampleRate,len=buf.length,ch=buf.numberOfChannels,x=new Float32Array(len);
+    for(let c=0;c<ch;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)x[i]+=d[i]/ch}
+    const fr=Math.round(sr*.02),nf=Math.floor(len/fr),rms=new Float32Array(nf);let mx=0;
+    for(let k=0;k<nf;k++){let s=0;for(let i=k*fr;i<(k+1)*fr;i++)s+=x[i]*x[i];rms[k]=Math.sqrt(s/fr);if(rms[k]>mx)mx=rms[k]}
+    const th=mx*.04,sil=[];let st=-1;
+    for(let k=0;k<=nf;k++){const q=k<nf&&rms[k]<th;if(q&&st<0)st=k;else if(!q&&st>=0){if(st>0&&k<nf)sil.push({a:st,b:k,d:(k-st)*.02});st=-1}}
+    let cuts=sil.filter(s=>s.d>=1);
+    if(lastN>1&&cuts.length+1!==lastN){const c2=sil.filter(s=>s.d>=.25).sort((p,q)=>q.d-p.d).slice(0,lastN-1);if(c2.length===lastN-1)cuts=c2}
+    cuts.sort((p,q)=>p.a-q.a);
+    const segs=[];let prev=0;const add=(a,b)=>{while(a<b&&rms[a]<th)a++;while(b>a&&rms[b-1]<th)b--;if((b-a)*.02>=.3)segs.push([Math.max(0,a*fr-sr*.12|0),Math.min(len,b*fr+sr*.15|0)])};
+    for(const s of cuts){const m=(s.a+s.b)>>1;add(prev,m);prev=m}add(prev,nf);
+    const free=aelItems().filter(z=>!CLIPS.has(z.key));const n=Math.min(segs.length,free.length);
+    if(!n){$('acut').textContent='Aucun morceau trouvé (ou tout est déjà prêt).';return}
+    if(!confirm(`J'ai trouvé ${segs.length} morceau(x).\nLes ranger de « ${free[0].lab} » à « ${free[n-1].lab} » ?`+(segs.length>free.length?`\n(${segs.length-free.length} morceau(x) en trop seront ignorés)`:'')+(lastN&&segs.length!==lastN?`\n\n⚠ Le texte copié avait ${lastN} phrases : vérifie en écoutant (▶).`:''))){$('acut').textContent='Annulé';return}
+    for(let i=0;i<n;i++)await saveClip(free[i].key,wavBlob(x,segs[i][0],segs[i][1],sr));
+    lastN=0;store.set('qd-lastN',0);$('acut').textContent=`✓ ${n} audios rangés (${free[0].lab} → ${free[n-1].lab}). Écoute-en quelques-uns avec ▶ pour vérifier.`;
+    drawAel();if(!running){build();if(steps[pos])show(steps[pos],false)}
+  }catch(err){$('acut').textContent='Impossible de lire ce fichier audio.'}};
 (async()=>{try{const ks=await DB.keys('audios');for(const k of ks){const b=await DB.get('audios',k);if(b)CLIPS.set(k,b)}}catch(e){}
   if(!running&&!vOn()){build();if(steps[pos])show(steps[pos],false)}})();
 if(!isScreen)loadVids();

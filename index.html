@@ -64,14 +64,46 @@ button,select,input{font:inherit}
 #cg small{display:block;font-size:24px;font-weight:600}
 #cg b{display:block;font-size:44px;line-height:1.05;overflow-wrap:anywhere}
 #cf{position:absolute;inset:0;z-index:4;pointer-events:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:3;display:none}
+/* panneau audios ElevenLabs */
+#ael{position:fixed;inset:16px;z-index:50;background:#0c1631;border:2px solid var(--gold);border-radius:16px;display:none;flex-direction:column;padding:14px;gap:10px;font-size:15px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#ael.on{display:flex}
+body.ecran #ael{display:none!important}
+#ael h2{margin:0;font-size:22px}#ael h2 span{color:var(--gold)}
+#ael p{margin:0;color:var(--soft)}
+#ael .list{overflow:auto;flex:1;display:grid;gap:6px;align-content:start}
+#ael .it{display:flex;gap:8px;align-items:center;background:#172552;border-radius:10px;padding:6px 10px;border-left:5px solid #33467e}
+#ael .it.has{border-left-color:var(--ok)}
+#ael .it b{width:52px;flex:none;color:var(--gold)}
+#ael .it span{flex:1}
+#ael .it em{font-style:normal;color:var(--ok);font-weight:600;flex:none}
+#ael button,#ael label.f{min-height:36px;border-radius:10px;border:1px solid #33467e;background:#20356f;color:var(--ink);padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none}
+#ael button.main{background:var(--gold);color:#0a1840;border-color:var(--gold);font-weight:700}
+#ael input[type=file]{display:none}
 </style>
 <div id="wrap"><div id="stage" class="th-motif">
   <div id="bgx"></div>
   <div class="top"><div class="logo">Quiz<b>Din</b></div><div class="pill" id="count">Prêt</div></div>
   <div class="scr" id="scr"></div>
   <canvas id="cf" width="540" height="960"></canvas>
+  <video id="vid" playsinline preload="auto"></video>
   <div id="cg"><div><small id="cgs"></small><b id="cgn"></b></div></div>
 </div></div>
+<div id="ael">
+  <div class="row" style="justify-content:space-between">
+    <h2>🎤 Audios ElevenLabs — <span id="aelt"></span></h2>
+    <button id="aelx">✕ Fermer</button>
+  </div>
+  <p>1. Clique « Copier » et colle le texte dans ElevenLabs. 2. Télécharge le mp3. 3. Clique « 🎤 Ajouter » à côté du même texte et choisis le fichier. Une ligne verte = l'audio est prêt. Sans audio, la page utilise la voix de l'ordinateur.</p>
+  <div class="row" style="justify-content:flex-start">
+    <span id="aelc" class="tag"></span>
+    <label class="f">📥 Importer plusieurs audios d'un coup<input type="file" id="amulti" accept="audio/*" multiple></label>
+    <button id="acopyall">📋 Copier tous les textes</button>
+  </div>
+  <p style="font-size:13px">Import d'un coup : nomme tes fichiers Q1, R1, Q2, R2… (Q = question, R = réponse), plus Intro, Pause et Fin. Si les fichiers ont gardé le nom d'ElevenLabs, ils sont rangés dans l'ordre où tu les as créés, sur les lignes encore vides.</p>
+  <div class="list" id="aell"></div>
+  <input type="file" id="aone" accept="audio/*">
+</div>
 
 <style>
 #bar{width:100%;background:#0c1631;border-top:1px solid #23325e;padding:8px 10px;display:grid;gap:8px;font-size:15px}
@@ -90,6 +122,10 @@ body.ecran #bar{display:none}
 #players .pl{min-height:34px!important;font-size:15px;padding:0 10px!important;background:#20356f!important;border-color:var(--gold)!important}
 #players .pl b{color:var(--gold);margin-left:4px}
 #recent button{min-height:34px!important;font-size:14px;padding:0 10px!important}
+#vlist{max-height:84px;overflow:auto}
+#vlist button{min-height:34px!important;font-size:14px;padding:0 10px!important;max-width:220px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:inline-block!important;line-height:32px}
+#vlist .x{margin-left:-6px;border-radius:0 10px 10px 0!important;color:#ff9db8!important}
+#vlist button.on{background:var(--ok)!important;color:#06301a!important}
 :focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 </style>
 <div id="bar">
@@ -101,6 +137,7 @@ body.ecran #bar{display:none}
     <button id="next" title="Question suivante (→)">▶</button>
     <label>Temps <select id="dur"><option>10</option><option selected>15</option><option>20</option><option>30</option></select> s</label>
     <label>Voix <select id="voice"></select></label>
+    <button class="pk" id="aelb" title="Mettre tes propres voix ElevenLabs sur chaque question">🎤 Audios ElevenLabs</button>
     <label><input type="checkbox" id="readA" checked> Lire les réponses</label>
     <label><input type="checkbox" id="loop" checked> Recommencer</label>
     <label>Fond <select id="theme"><option value="motif">Motif bleu</option><option value="etoiles">Nuit étoilée</option><option value="mosquee">Mosquée au crépuscule</option><option value="desert">Désert au coucher du soleil</option><option value="jardin">Jardin</option><option value="aube">Ciel du matin</option><option value="ocean">Océan</option></select></label>
@@ -123,6 +160,15 @@ body.ecran #bar{display:none}
     <button id="cBoard">Afficher classement</button>
     <button id="cReset">Remettre à zéro</button>
     <span id="recent" class="row"></span>
+  </div>
+  <div class="row">
+    <span class="tag">Mes vidéos</span>
+    <label class="f" title="Choisis une ou plusieurs vidéos de quiz sur ton PC. Elles restent gardées dans le navigateur.">+ Ajouter des vidéos<input type="file" id="vfile" accept="video/*" multiple></label>
+    <button class="main" id="vall">▶ Lire toutes les vidéos</button>
+    <button id="vstop">■ Arrêter la vidéo</button>
+    <label><input type="checkbox" id="vmix"> Mélanger</label>
+    <span id="vnow" style="color:var(--soft)"></span>
+    <span id="vlist" class="row"></span>
   </div>
   <div class="row">
     <span class="tag">Mes joueurs</span>
@@ -150,6 +196,16 @@ const bc='BroadcastChannel'in window?new BroadcastChannel('quizdin-live'):null;
 const send=m=>{if(bc&&!isScreen)bc.postMessage(m)};
 function sync(){send({t:'full',cls:$('stage').className,bgx:$('bgx').innerHTML,count:$('count').textContent,scr:$('scr').innerHTML})}
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* ---------- coffre du navigateur (vidéos et audios gardés sur ce PC) ---------- */
+const DB=(()=>{let p;
+  const open=()=>p=p||new Promise((res,rej)=>{const r=indexedDB.open('quizdin-live',1);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('videos'))d.createObjectStore('videos',{keyPath:'id',autoIncrement:true});if(!d.objectStoreNames.contains('audios'))d.createObjectStore('audios')};
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+  const tx=(st,mode,fn)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)}));
+  return{all:st=>tx(st,'readonly',s=>s.getAll()),keys:st=>tx(st,'readonly',s=>s.getAllKeys()),get:(st,k)=>tx(st,'readonly',s=>s.get(k)),
+    put:(st,v,k)=>tx(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k)),del:(st,k)=>tx(st,'readwrite',s=>s.delete(k))}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const CLIPS=new Map(); /* clé -> fichier audio ElevenLabs */
 
 /* ---------- lecture du fichier quizzes.js ---------- */
 const QUIZZES=[];
@@ -241,11 +297,20 @@ function utter(text){const vi=+vs.value;if(vi<0||!voices[vi])return null;const u
 function speak(text){return new Promise(res=>{const est=1500+text.length*75;const u=utter(text);if(!u){setTimeout(res,Math.min(est,2500));return}
   let done=false;const fin=()=>{if(!done){done=true;$('mus').volume=+$('mvol').value;duck(false);res()}};duck(true);u.onend=fin;u.onerror=fin;setTimeout(fin,est+4000);
   $('mus').volume=+$('mvol').value*.4;speechSynthesis.speak(u)})}
+let curClip=null,curFin=null;
+function playClip(blob){return new Promise(res=>{const url=URL.createObjectURL(blob),a=new Audio(url);curClip=a;let done=false;
+  const fin=()=>{if(done)return;done=true;if(curClip===a){curClip=null;curFin=null}URL.revokeObjectURL(url);$('mus').volume=+$('mvol').value;duck(false);res()};
+  curFin=fin;a.onended=fin;a.onerror=fin;duck(true);$('mus').volume=+$('mvol').value*.4;a.play().catch(fin)})}
+function stopClip(){if(curClip){try{curClip.pause()}catch(e){}if(curFin)curFin()}}
+/* audio ElevenLabs s'il existe, sinon voix de l'ordinateur */
+function voice(key,text){const b=CLIPS.get(key);return b?playClip(b):speak(text)}
+const hasQ=q=>CLIPS.has('q|'+q.q);
 
 /* ---------- déroulé ---------- */
 let gen=0,running=false,pos=0,steps=[];
 const ok=g=>g===gen&&running,wait=ms=>new Promise(r=>setTimeout(r,ms));
-function mix(){for(const q of Z.qs){const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}q.a=o.map(x=>q.a0[x]);q.k=o.indexOf(q.k0)}}
+function mix(){for(const q of Z.qs){if(hasQ(q)){q.a=q.a0.slice();q.k=q.k0;continue} /* avec audio : on garde l'ordre A B C D lu dans l'audio */
+  const o=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}q.a=o.map(x=>q.a0[x]);q.k=o.indexOf(q.k0)}}
 function build(){mix();steps=[{t:'intro'}];Z.qs.forEach((q,i)=>{steps.push({t:'q',i});if((i+1)%5===0&&i<Z.qs.length-1)steps.push({t:'sub'})});steps.push({t:'end'})}
 const scr=$('scr'),cnt=$('count');
 function board(n=5){const s=Object.entries(score).sort((a,b)=>b[1]-a[1]).slice(0,n);if(!s.length)return'';
@@ -263,25 +328,31 @@ function show(st,reveal){
 sync()}
 async function run(st,g){
   show(st,false);
-  if(st.t==='intro'){await speak(`Bienvenue sur QuizDin ! Le grand quiz : ${Z.title}. Répondez dans le chat avec A, B, C ou D. Bonne chance !`);if(!ok(g))return;await wait(1500);return}
-  if(st.t==='sub'){chime();await speak(`Vous aimez ce quiz ? Abonnez-vous et envoyez des likes pour la suite !`);if(!ok(g))return;await wait(2500);return}
+  if(st.t==='intro'){await voice('intro|'+Z.title,TXT.intro(Z));if(!ok(g))return;await wait(1500);return}
+  if(st.t==='sub'){chime();await voice('pause',TXT.pause);if(!ok(g))return;await wait(2500);return}
   if(st.t==='end'){chime();const top=Object.entries(score).sort((a,b)=>b[1]-a[1])[0];
-    await speak(`Merci d'avoir joué !${top?' Bravo au meilleur joueur !':''} Abonnez-vous à QuizDin pour le prochain quiz.`);if(!ok(g))return;await wait(7000);return}
+    await voice('fin',`Merci d'avoir joué !${top?' Bravo au meilleur joueur !':''} Abonnez-vous à QuizDin pour le prochain quiz.`);if(!ok(g))return;await wait(7000);return}
   const q=Z.qs[st.i];tone(520,.15,.15,'triangle');
   let t=`Question ${st.i+1}. ${q.q}`;if($('readA').checked)t+=' '+q.a.map((a,j)=>`${L[j]} : ${a}.`).join(' ');
-  await speak(t);if(!ok(g))return;
+  await voice('q|'+q.q,t);if(!ok(g))return;
   const T=+$('dur').value,fg=$('fg'),sec=$('sec');
   for(let s=T;s>0;s--){sec.textContent=s;fg.style.strokeDashoffset=314*(1-s/T);fg.style.stroke=s<=3?'#ff5d6c':'';send({t:'tick',sec:s,off:fg.style.strokeDashoffset,stroke:fg.style.stroke});tone(s<=3?990:740,.06,s<=3?.2:.08,'square');await wait(1000);if(!ok(g))return}
   show(st,true);chime();
-  await speak(`La bonne réponse était ${L[q.k]} : ${q.a[q.k]}.`);if(!ok(g))return;await wait(3500);
+  await voice('r|'+q.q,`La bonne réponse était ${L[q.k]} : ${q.a[q.k]}.`);if(!ok(g))return;await wait(3500);
 }
+/* textes à donner à ElevenLabs (mêmes phrases que la voix de l'ordinateur) */
+const TXT={intro:z=>`Bienvenue sur QuizDin ! Le grand quiz : ${z.title}. Répondez dans le chat avec A, B, C ou D. Bonne chance !`,
+  pause:'Vous aimez ce quiz ? Abonnez-vous et envoyez des likes pour la suite !',
+  fin:"Merci d'avoir joué ! Abonnez-vous à QuizDin pour le prochain quiz.",
+  q:(q,i)=>`Question ${i+1}. ${q.q} `+q.a0.map((a,j)=>`${L[j]} : ${a}.`).join(' '),
+  r:q=>`La bonne réponse était ${L[q.k0]} : ${q.a0[q.k0]}.`};
 async function play(){const g=++gen;running=true;upd();
   while(ok(g)&&pos<steps.length){await run(steps[pos],g);if(!ok(g))return;pos++}
   if(ok(g)){if($('loop').checked){build();pos=0;play()}else{running=false;pos=0;upd()}}}
-function stop(){gen++;running=false;try{speechSynthesis.cancel()}catch(e){}upd()}
+function stop(){gen++;running=false;try{speechSynthesis.cancel()}catch(e){}stopClip();upd()}
 function upd(){$('play').textContent=running?'❚❚ Pause':'▶ Démarrer'}
 function go(d){const was=running;stop();pos=Math.max(0,Math.min(steps.length-1,pos+d));show(steps[pos],false);if(was)play()}
-$('play').onclick=()=>{if(running){stop();$('mus').pause()}else{try{ac=ac||new AudioContext();ac.resume()}catch(e){}const m=$('mus');if(m.src)m.play().catch(()=>{});if($('amb').value&&!amb)startAmb($('amb').value);play()}};
+$('play').onclick=()=>{if(running){stop();$('mus').pause()}else{if(vOn())stopVid();try{ac=ac||new AudioContext();ac.resume()}catch(e){}const m=$('mus');if(m.src)m.play().catch(()=>{});if($('amb').value&&!amb)startAmb($('amb').value);play()}};
 $('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 qsel.onchange=()=>{stop();Z=okQ[+qsel.value];store.set('qd-quiz',Z.title);build();pos=0;show(steps[0],false)};
 $('mfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const m=$('mus');m.src=URL.createObjectURL(f);m.volume=+$('mvol').value;if(running)m.play().catch(()=>{})};
@@ -374,21 +445,90 @@ let armed=0;$('cReset').onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e
   score={};recent=[];store.set('qd-score',score);store.set('qd-recent',recent);drawRecent();e.target.textContent='Remettre à zéro'};
 
 addEventListener('keydown',e=>{if(isScreen||e.target.matches('input[type=text]'))return;
+  if($('ael').classList.contains('on')){if(e.key==='Escape')$('ael').classList.remove('on');return}
   if(e.key==='h'||e.key==='H'){$('bar').classList.toggle('hide');fit()}
   else if(e.key==='f'||e.key==='F'){e.preventDefault();$('bar').classList.remove('hide');fit();$('who').focus()}
   else if(e.key==='m'||e.key==='M'){e.preventDefault();$('bar').classList.remove('hide');fit();$('mtxt').focus()}
   else if(e.key===' '){e.preventDefault();$('play').click()}
   else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)});
 
+/* ---------- mes vidéos de quiz ---------- */
+const vid=$('vid');let VIDS=[],vq=[],vi=-1,vCur=null,vurl=null,vLoop=false,vErr=0;
+const vOn=()=>vid.style.display==='block';
+function vShow(on){vid.style.display=on?'block':'none'}
+function vSrc(blob){if(vurl)URL.revokeObjectURL(vurl);vurl=blob?URL.createObjectURL(blob):null;if(vurl)vid.src=vurl;else{vid.removeAttribute('src');vid.load()}}
+async function loadVids(){try{VIDS=(await DB.all('videos')).sort((a,b)=>a.added-b.added)}catch(e){VIDS=[]}drawVids()}
+function drawVids(){$('vlist').innerHTML=VIDS.length?VIDS.map(v=>`<button data-v="${v.id}" class="${v.id===vCur?'on':''}" title="Lire : ${esc(v.name)}">▶ ${esc(v.name)}</button><button class="x" data-vdel="${v.id}" title="Retirer cette vidéo">×</button>`).join(''):'<span style="color:var(--soft)">Aucune vidéo pour l\'instant</span>';
+  const v=VIDS.find(x=>x.id===vCur);$('vnow').textContent=v&&vOn()?`En cours : ${vi+1}/${vq.length}`:''}
+function playVid(id){const v=VIDS.find(x=>x.id===id);if(!v)return nextVid();
+  if(running)stop();stopClip();try{speechSynthesis.cancel()}catch(e){}$('mus').pause();stopAmb();
+  vCur=id;vSrc(v.blob);vid.muted=false;vShow(true);vid.play().then(()=>{vErr=0}).catch(()=>{});
+  cnt.textContent='Vidéo';send({t:'vid',id,time:0});drawVids()}
+function nextVid(){vi++;if(vi>=vq.length){if(vLoop&&vq.length){vi=0;if($('vmix').checked)shuffle(vq)}else return stopVid()}playVid(vq[vi])}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function stopVid(){vid.pause();vSrc(null);vShow(false);vq=[];vi=-1;vCur=null;send({t:'vidstop'});drawVids();if(steps[pos])show(steps[pos],false)}
+vid.onended=()=>{if(!isScreen&&vOn())nextVid()};
+vid.onerror=()=>{if(isScreen||!vOn())return;if(++vErr>vq.length+1){stopVid();alert('Cette vidéo ne peut pas être lue par le navigateur.');return}nextVid()};
+setInterval(()=>{if(!isScreen&&vOn()&&!vid.paused)send({t:'vidt',time:vid.currentTime})},2000);
+$('vfile').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}));e.target.value='';let n=0;
+  for(const f of fs){try{await DB.put('videos',{name:f.name.replace(/\.[^.]+$/,''),blob:f,added:Date.now()+n});n++}catch(err){alert('Impossible de garder « '+f.name+' » (plus de place ?)');break}}
+  loadVids()};
+$('vlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.vdel){const id=+b.dataset.vdel,v=VIDS.find(x=>x.id===id);if(!confirm('Retirer la vidéo « '+(v?v.name:'')+' » de la liste ?'))return;if(vCur===id)stopVid();DB.del('videos',id).then(loadVids);return}
+  vLoop=false;vq=[+b.dataset.v];vi=-1;nextVid()};
+$('vall').onclick=()=>{if(!VIDS.length){$('vfile').click();return}vLoop=$('loop').checked;vq=VIDS.map(v=>v.id);if($('vmix').checked)shuffle(vq);vi=-1;nextVid()};
+$('vstop').onclick=()=>{if(vOn())stopVid()};
+
+/* ---------- audios ElevenLabs ---------- */
+function aelItems(){const it=[{key:'intro|'+Z.title,lab:'Intro',text:TXT.intro(Z)}];
+  Z.qs.forEach((q,i)=>{it.push({key:'q|'+q.q,lab:'Q'+(i+1),text:TXT.q(q,i)});it.push({key:'r|'+q.q,lab:'R'+(i+1),text:TXT.r(q)})});
+  it.push({key:'pause',lab:'Pause',text:TXT.pause},{key:'fin',lab:'Fin',text:TXT.fin});
+  return it.map(x=>({...x,text:say(x.text).replace(/\s+,/g,',').replace(/,\s*([.!?])/g,'$1')}))}
+function drawAel(){const it=aelItems(),n=it.filter(x=>CLIPS.has(x.key)).length;$('aelt').textContent=Z.title;$('aelc').textContent=`${n} / ${it.length} audios prêts`;
+  $('aell').innerHTML=it.map((x,i)=>{const h=CLIPS.has(x.key);return`<div class="it ${h?'has':''}"><b>${x.lab}</b><span>${esc(x.text)}</span>
+    <button data-c="${i}">📋 Copier</button>${h?`<em>✓</em><button data-l="${i}" title="Écouter">▶</button><button data-d="${i}" title="Enlever cet audio">×</button>`:`<button class="main" data-a="${i}">🎤 Ajouter</button>`}</div>`}).join('')}
+function copyTxt(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='✓ Copié';setTimeout(()=>btn.textContent=o,1200)}};
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,()=>fallback());else fallback();
+  function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){}ta.remove()}}
+async function saveClip(key,file){await DB.put('audios',file,key);CLIPS.set(key,file);
+  for(const q of Z.qs)if('q|'+q.q===key){q.a=q.a0.slice();q.k=q.k0;if(!running&&steps[pos]&&steps[pos].t==='q'&&Z.qs[steps[pos].i]===q)show(steps[pos],false)}}
+let pendKey=null;
+$('aelb').onclick=()=>{drawAel();$('ael').classList.add('on')};
+$('aelx').onclick=()=>$('ael').classList.remove('on');
+$('aell').onclick=e=>{const b=e.target.closest('button');if(!b)return;const it=aelItems();
+  if(b.dataset.c)copyTxt(it[+b.dataset.c].text,b);
+  else if(b.dataset.a){pendKey=it[+b.dataset.a].key;$('aone').click()}
+  else if(b.dataset.l){stopClip();playClip(CLIPS.get(it[+b.dataset.l].key))}
+  else if(b.dataset.d){const k=it[+b.dataset.d].key;DB.del('audios',k).then(()=>{CLIPS.delete(k);drawAel()})}};
+$('aone').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!pendKey)return;await saveClip(pendKey,f);pendKey=null;drawAel()};
+$('acopyall').onclick=e=>copyTxt(aelItems().map(x=>`${x.lab} — ${x.text}`).join('\n\n'),e.target);
+$('amulti').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,'fr',{numeric:true}));e.target.value='';if(!fs.length)return;
+  const it=aelItems(),byLab=new Map(it.map(x=>[x.lab.toLowerCase(),x.key])),rest=[];let n=0;
+  for(const f of fs){const base=f.name.replace(/\.[^.]+$/,'').trim().toLowerCase();const m=base.match(/^([qr])\s*0*(\d+)$/)||base.match(/^(intro|pause|fin)$/);
+    const k=m?byLab.get(m[2]?m[1]+m[2]:m[1]):null;if(k){await saveClip(k,f);n++}else rest.push(f)}
+  if(rest.length){const free=it.filter(x=>!CLIPS.has(x.key));
+    if(free.length&&confirm(`${rest.length} fichier(s) n'ont pas de nom du type Q1 / R1.\nLes ranger dans l'ordre où ils ont été créés, à partir de « ${free[0].lab} » ?`)){
+      for(let i=0;i<rest.length&&i<free.length;i++){await saveClip(free[i].key,rest[i]);n++}}}
+  drawAel();if(!running){build();if(steps[pos])show(steps[pos],false)}};
+(async()=>{try{const ks=await DB.keys('audios');for(const k of ks){const b=await DB.get('audios',k);if(b)CLIPS.set(k,b)}}catch(e){}
+  if(!running&&!vOn()){build();if(steps[pos])show(steps[pos],false)}})();
+if(!isScreen)loadVids();
+
 /* ---------- écran du live (2e fenêtre) ---------- */
 $('openScreen').onclick=()=>{const w=window.open(location.href.split('#')[0]+'#ecran','quizdin_ecran','width=480,height=860');if(!w)alert('Autorise les fenêtres pop-up pour ce site.');else setTimeout(sync,800)};
-if(bc&&!isScreen)bc.onmessage=e=>{if(e.data&&e.data.t==='hello')sync()};
+if(bc&&!isScreen)bc.onmessage=e=>{if(e.data&&e.data.t==='hello'){sync();if(vOn()&&vCur!=null)send({t:'vid',id:vCur,time:vid.currentTime})}};
+let scrV=0;
 if(isScreen){document.body.classList.add('ecran');document.title='ÉCRAN LIVE QuizDin';
   if(bc)bc.onmessage=e=>{const d=e.data;if(!d)return;
     if(d.t==='full'){stage.className=d.cls;$('bgx').innerHTML=d.bgx;$('count').textContent=d.count;$('scr').innerHTML=d.scr}
     else if(d.t==='tick'){const fg=$('fg'),sc=$('sec');if(fg){fg.style.strokeDashoffset=d.off;fg.style.stroke=d.stroke}if(sc)sc.textContent=d.sec}
     else if(d.t==='cg'){$('cgs').textContent=d.s;$('cgn').textContent=d.n;cg.classList.add('on');clearTimeout(cgT);cgT=setTimeout(()=>cg.classList.remove('on'),4500)}
-    else if(d.t==='conf')confetti()};
+    else if(d.t==='conf')confetti()
+    /* vidéo : l'écran du live la passe sans le son (le son sort de la télécommande) */
+    else if(d.t==='vid'){const my=++scrV;DB.get('videos',d.id).then(v=>{if(!v||my!==scrV)return;vSrc(v.blob);vid.muted=true;vShow(true);
+      const go=()=>{try{vid.currentTime=d.time||0}catch(e){}vid.play().catch(()=>{})};if(vid.readyState>=1)go();else vid.onloadedmetadata=()=>{vid.onloadedmetadata=null;go()}})}
+    else if(d.t==='vidt'){if(vOn()&&Math.abs(vid.currentTime-d.time)>.4)vid.currentTime=d.time;if(vOn()&&vid.paused)vid.play().catch(()=>{})}
+    else if(d.t==='vidstop'){scrV++;vid.pause();vSrc(null);vShow(false)}};
   setTimeout(()=>bc&&bc.postMessage({t:'hello'}),300)}
 drawRecent();drawPlayers();build();
 if(!okQ.length)scr.innerHTML='<div class="big"><h1>Aucun quiz</h1><p>Vérifie le fichier quizzes.js</p></div>';else show(steps[0],false);

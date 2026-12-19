@@ -105,6 +105,7 @@ body.ecran #ael{display:none!important}
     <button id="acopy1" class="main">1. Copier le texte pour ElevenLabs</button>
     <label class="f">2. Importer l'audio entier (il se découpe seul)<input type="file" id="along" accept="audio/*"></label>
     <span id="acut" style="color:var(--soft)"></span>
+    <button id="aclear" title="Efface tous les audios de ce quiz pour recommencer">🗑 Effacer les audios de ce quiz</button>
   </div>
   <p style="font-size:13px">Import d'un coup : nomme tes fichiers Q1, R1, Q2, R2… (Q = question, R = réponse), plus Intro, Pause et Fin. Si les fichiers ont gardé le nom d'ElevenLabs, ils sont rangés dans l'ordre où tu les as créés, sur les lignes encore vides.</p>
   <div class="list" id="aell"></div>
@@ -516,6 +517,8 @@ $('amulti').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.l
     if(free.length&&confirm(`${rest.length} fichier(s) n'ont pas de nom du type Q1 / R1.\nLes ranger dans l'ordre où ils ont été créés, à partir de « ${free[0].lab} » ?`)){
       for(let i=0;i<rest.length&&i<free.length;i++){await saveClip(free[i].key,rest[i]);n++}}}
   drawAel();if(!running){build();if(steps[pos])show(steps[pos],false)}};
+$('aclear').onclick=async()=>{const it=aelItems().filter(z=>CLIPS.has(z.key));if(!it.length)return;if(!confirm(`Effacer les ${it.length} audios du quiz « ${Z.title} » ?`))return;
+  for(const z of it){await DB.del('audios',z.key);CLIPS.delete(z.key)}drawAel();if(!running){build();if(steps[pos])show(steps[pos],false)}};
 /* --- un seul long audio, découpé tout seul aux silences --- */
 let lastN=+store.get('qd-lastN',0)||0;
 $('acopy1').onclick=e=>{const free=aelItems().filter(x=>!CLIPS.has(x.key));if(!free.length){alert('Tous les audios de ce quiz sont déjà prêts.');return}
@@ -532,14 +535,26 @@ $('along').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
     const fr=Math.round(sr*.02),nf=Math.floor(len/fr),rms=new Float32Array(nf);let mx=0;
     for(let k=0;k<nf;k++){let s=0;for(let i=k*fr;i<(k+1)*fr;i++)s+=x[i]*x[i];rms[k]=Math.sqrt(s/fr);if(rms[k]>mx)mx=rms[k]}
     const th=mx*.04,sil=[];let st=-1;
-    for(let k=0;k<=nf;k++){const q=k<nf&&rms[k]<th;if(q&&st<0)st=k;else if(!q&&st>=0){if(st>0&&k<nf)sil.push({a:st,b:k,d:(k-st)*.02});st=-1}}
-    let cuts=sil.filter(s=>s.d>=1);
-    if(lastN>1&&cuts.length+1!==lastN){const c2=sil.filter(s=>s.d>=.25).sort((p,q)=>q.d-p.d).slice(0,lastN-1);if(c2.length===lastN-1)cuts=c2}
-    cuts.sort((p,q)=>p.a-q.a);
+    for(let k=0;k<=nf;k++){const q=k<nf&&rms[k]<th;if(q&&st<0)st=k;else if(!q&&st>=0){if(st>0&&k<nf&&(k-st)*.02>=.2)sil.push({a:st,b:k,m:(st+k)>>1,d:(k-st)*.02});st=-1}}
+    const freeAll=aelItems().filter(z=>!CLIPS.has(z.key)),N=lastN>0&&lastN<=freeAll.length?lastN:freeAll.length;
+    let k0=0,k1=nf;while(k0<nf&&rms[k0]<th)k0++;while(k1>k0&&rms[k1-1]<th)k1--;
+    let cutM=sil.filter(s=>s.d>=1).map(s=>s.m),approx=false;
+    if(N>1&&(lastN>0?cutM.length+1!==N:!cutM.length)){approx=true; /* pas de grandes pauses : on coupe en suivant la longueur de chaque texte */
+      const C=freeAll.slice(0,N).map(z=>z.text.length),rate=(k1-k0)*.02/C.reduce((p,c)=>p+c,0);
+      const P=[{t:k0*.02,d:0},...sil.map(s=>({t:s.m*.02,d:s.d})),{t:k1*.02,d:0}],M=P.length,INF=1e18;
+      let D=new Float64Array(M).fill(INF);D[0]=0;const B=[];
+      for(let i=1;i<=N;i++){const e=C[i-1]*rate,E2=new Float64Array(M).fill(INF),Bi=new Int32Array(M);
+        for(let j=1;j<M;j++){if((i===N)!==(j===M-1))continue;let best=INF,bj=0;
+          for(let p=j-1;p>=0;p--){const dd=P[j].t-P[p].t;if(dd>e*2.2+3)break;if(D[p]>=INF)continue;
+            const c=D[p]+((dd-e)/(.18*e+.6))**2-3*P[j].d;if(c<best){best=c;bj=p}}
+          E2[j]=best;Bi[j]=bj}
+        D=E2;B.push(Bi)}
+      if(D[M-1]<INF){const cs=[];let j=M-1;for(let i=N;i>1;i--){j=B[i-1][j];cs.push(Math.round(P[j].t/.02))}cutM=cs.reverse()}}
     const segs=[];let prev=0;const add=(a,b)=>{while(a<b&&rms[a]<th)a++;while(b>a&&rms[b-1]<th)b--;if((b-a)*.02>=.3)segs.push([Math.max(0,a*fr-sr*.12|0),Math.min(len,b*fr+sr*.15|0)])};
-    for(const s of cuts){const m=(s.a+s.b)>>1;add(prev,m);prev=m}add(prev,nf);
+    for(const m of cutM){add(prev,m);prev=m}add(prev,nf);
     const free=aelItems().filter(z=>!CLIPS.has(z.key));const n=Math.min(segs.length,free.length);
     if(!n){$('acut').textContent='Aucun morceau trouvé (ou tout est déjà prêt).';return}
+    if(approx&&!confirm(`⚠ Cet audio n'a pas les pauses de 2 secondes entre les phrases (le modèle « Eleven v4 » ne les fait pas).\nLe découpage sera approximatif et peut se décaler.\n\nConseil : annule, choisis le modèle « Eleven Multilingual v2 » dans ElevenLabs et génère à nouveau.\n\nContinuer quand même ?`)){$('acut').textContent='Annulé : génère l\'audio avec Eleven Multilingual v2';return}
     if(!confirm(`J'ai trouvé ${segs.length} morceau(x).\nLes ranger de « ${free[0].lab} » à « ${free[n-1].lab} » ?`+(segs.length>free.length?`\n(${segs.length-free.length} morceau(x) en trop seront ignorés)`:'')+(lastN&&segs.length!==lastN?`\n\n⚠ Le texte copié avait ${lastN} phrases : vérifie en écoutant (▶).`:''))){$('acut').textContent='Annulé';return}
     for(let i=0;i<n;i++)await saveClip(free[i].key,wavBlob(x,segs[i][0],segs[i][1],sr));
     lastN=0;store.set('qd-lastN',0);$('acut').textContent=`✓ ${n} audios rangés (${free[0].lab} → ${free[n-1].lab}). Écoute-en quelques-uns avec ▶ pour vérifier.`;

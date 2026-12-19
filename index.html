@@ -489,7 +489,7 @@ $('vstop').onclick=()=>{if(vOn())stopVid()};
 function aelItems(){const it=[{key:'intro|'+Z.title,lab:'Intro',text:TXT.intro(Z)}];
   Z.qs.forEach((q,i)=>{it.push({key:'q|'+q.q,lab:'Q'+(i+1),text:TXT.q(q,i)});it.push({key:'r|'+q.q,lab:'R'+(i+1),text:TXT.r(q)})});
   it.push({key:'pause',lab:'Pause',text:TXT.pause},{key:'fin',lab:'Fin',text:TXT.fin});
-  return it.map(x=>({...x,text:say(x.text).replace(/\s+,/g,',').replace(/,\s*([.!?])/g,'$1')}))}
+  return it.map(x=>({...x,text:say(x.text).replace(/\s+,/g,',').replace(/,\s*,/g,',').replace(/,\s*([.!?])/g,'$1')}))}
 function drawAel(){const it=aelItems(),n=it.filter(x=>CLIPS.has(x.key)).length;$('aelt').textContent=Z.title;$('aelc').textContent=`${n} / ${it.length} audios prêts`;
   $('aell').innerHTML=it.map((x,i)=>{const h=CLIPS.has(x.key);return`<div class="it ${h?'has':''}"><b>${x.lab}</b><span>${esc(x.text)}</span>
     <button data-c="${i}">📋 Copier</button>${h?`<em>✓</em><button data-l="${i}" title="Écouter">▶</button><button data-d="${i}" title="Enlever cet audio">×</button>`:`<button class="main" data-a="${i}">🎤 Ajouter</button>`}</div>`}).join('')}
@@ -519,7 +519,7 @@ $('amulti').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.name.l
 /* --- un seul long audio, découpé tout seul aux silences --- */
 let lastN=+store.get('qd-lastN',0)||0;
 $('acopy1').onclick=e=>{const free=aelItems().filter(x=>!CLIPS.has(x.key));if(!free.length){alert('Tous les audios de ce quiz sont déjà prêts.');return}
-  const part=[];let n=0;for(const x of free){if(part.length&&n+x.text.length>4500)break;part.push(x);n+=x.text.length+25}
+  const part=[];let n=0;for(const x of free){if(part.length&&n+x.text.length>40000)break;part.push(x);n+=x.text.length+25}
   lastN=part.length;store.set('qd-lastN',lastN);
   copyTxt(part.map(x=>x.text).join('\n<break time="2s" />\n'),e.target);
   $('acut').textContent=`Copié : de ${part[0].lab} à ${part[part.length-1].lab} (${part.length} phrases)`+(part.length<free.length?' — après l\'import, recopie pour la suite':'')};

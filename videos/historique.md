@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-24 : Coran n°4
+
+- Quel compagnon est cité par son nom dans le Coran ? Zayd (Coran 33:37)
+- Quel oiseau a apporté à Sulayman des nouvelles de Saba ? La huppe (Coran 27:20-22)
+- Sur quel mont l'arche de Nouh s'est-elle posée ? Al-Joudi (Coran 11:44)
+- À quel insecte Allah a-t-Il inspiré où faire sa demeure ? L'abeille (Coran 16:68)
+- Quel peuple a été détruit par un vent de 7 nuits et 8 jours ? Aad (Coran 69:6-7)
+
 ## 2026-12-23 : Prophètes n°4
 
 - Quel prophète a été envoyé au peuple de Madyan ? Shu'ayb (Coran 7:85)

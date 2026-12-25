@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-25 : Prophète Muhammad n°4
+
+- Quels animaux tous les prophètes ont-ils gardés ? Des moutons (Bukhari 2262)
+- Quel jour de la semaine le Prophète ﷺ est-il né ? Lundi (Muslim 1162)
+- Comment s'appelait la chamelle très rapide du Prophète ﷺ ? Al-Adba (Bukhari 6501)
+- Quel prophète lui a conseillé de demander moins de 50 prières ? Moussa (Bukhari 349)
+- Quel fils du Prophète ﷺ est mort bébé et l'a fait pleurer ? Ibrahim (Bukhari 1303)
+
 ## 2026-12-24 : Coran n°4
 
 - Quel compagnon est cité par son nom dans le Coran ? Zayd (Coran 33:37)

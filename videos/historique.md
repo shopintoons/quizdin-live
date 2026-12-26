@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-26 : Prophètes n°5
+
+- Quel prophète a perdu la vue à force de tristesse ? Yaqub (Coran 12:84)
+- Au-dessus de quel prophète Allah a-t-Il fait pousser un plant de courge ? Yunus (Coran 37:146)
+- Quel prophète a reproché à son peuple d'invoquer l'idole Baal ? Ilyas (Coran 37:123-125)
+- Quel prophète a frappé un rocher d'où 12 sources ont jailli ? Moussa (Coran 2:60)
+- Quel fils les anges ont-ils annoncé à la femme âgée d'Ibrahim ? Ishaq (Coran 11:71-72)
+
 ## 2026-12-25 : Prophète Muhammad n°4
 
 - Quels animaux tous les prophètes ont-ils gardés ? Des moutons (Bukhari 2262)

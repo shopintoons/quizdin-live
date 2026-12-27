@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-27 : Les Compagnons n°2
+
+- À la mort de quel compagnon le Trône d'Allah a-t-il tremblé ? Sa'd ibn Mu'adh (Bukhari 3803)
+- Quel compagnon est surnommé « l'épée d'Allah » ? Khalid ibn al-Walid (Bukhari 3757)
+- Quel compagnon est appelé l'homme de confiance de cette communauté ? Abu Ubayda (Bukhari 3744)
+- Quel compagnon n'a plus rien oublié après avoir étendu son habit ? Abu Hurayra (Bukhari 119)
+- Quelle femme a reçu le salut de son Seigneur, transmis par Jibril ? Khadija (Bukhari 3820)
+
 ## 2026-12-26 : Prophètes n°5
 
 - Quel prophète a perdu la vue à force de tristesse ? Yaqub (Coran 12:84)

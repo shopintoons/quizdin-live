@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-28 : Les anges n°2
+
+- Combien d'ailes avait Jibril quand le Prophète ﷺ l'a vu ? 600 (Bukhari 4856)
+- Quel prophète a offert un veau rôti à des anges ? Ibrahim (Coran 11:69-70)
+- Devant quel compagnon les anges ont-ils de la pudeur ? Uthman (Muslim 2401)
+- À quelles prières les anges du jour et de la nuit se réunissent-ils ? Fajr et Asr (Bukhari 555)
+- Combien d'anges prient chaque jour à Al-Bayt al-Ma'mur, au ciel ? 70 000 (Bukhari 3207)
+
 ## 2026-12-27 : Les Compagnons n°2
 
 - À la mort de quel compagnon le Trône d'Allah a-t-il tremblé ? Sa'd ibn Mu'adh (Bukhari 3803)

@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-29 : Ramadan n°2
+
+- Combien de jours a duré la dernière retraite du Prophète ﷺ en Ramadan ? 20 jours (Bukhari 2044)
+- Quelle porte du Paradis est réservée aux jeûneurs ? Ar-Rayyan (Bukhari 1896)
+- Quel acte, fait en Ramadan, a la récompense d'un Hajj ? La Omra (Bukhari 1782)
+- Quelle odeur est meilleure que le musc auprès d'Allah ? L'haleine du jeûneur (Bukhari 1894)
+- La nuit du Destin est meilleure que combien de mois ? 1 000 mois (Coran 97:3)
+
 ## 2026-12-28 : Les anges n°2
 
 - Combien d'ailes avait Jibril quand le Prophète ﷺ l'a vu ? 600 (Bukhari 4856)

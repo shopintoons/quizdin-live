@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-30 : Prophètes n°6
+
+- Quel prophète a souri en entendant les paroles d'une fourmi ? Sulayman (Coran 27:18-19)
+- Quel prophète a été élevé à un haut rang, selon la sourate Maryam ? Idris (Coran 19:56-57)
+- Quel prophète jeûnait un jour sur deux ? Dawud (Bukhari 1131)
+- À quel prophète les anges ont-ils dit de fuir la nuit avec sa famille ? Lut (Coran 11:81)
+- Quel prophète a voyagé pour apprendre auprès d'Al-Khidr ? Moussa (Bukhari 122)
+
 ## 2026-12-29 : Ramadan n°2
 
 - Combien de jours a duré la dernière retraite du Prophète ﷺ en Ramadan ? 20 jours (Bukhari 2044)

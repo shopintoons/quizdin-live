@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2026-12-31 : Les piliers n°2
+
+- Avant la Kaaba, vers quelle ville les musulmans priaient-ils ? Jérusalem (Bukhari 40)
+- Combien de catégories de gens peuvent recevoir la Zakat ? 8 (Coran 9:60)
+- À quoi le Prophète ﷺ a-t-il comparé les 5 prières ? Une rivière (Bukhari 528)
+- Sans eau, avec quoi peut-on se purifier pour prier ? De la terre pure (Coran 5:6)
+- Entre quels monts marche-t-on pendant le Hajj ? Safa et Marwa (Coran 2:158)
+
 ## 2026-12-30 : Prophètes n°6
 
 - Quel prophète a souri en entendant les paroles d'une fourmi ? Sulayman (Coran 27:18-19)

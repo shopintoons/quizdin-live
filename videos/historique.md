@@ -1,5 +1,13 @@
 # Historique des quiz QuizDin
 
+## 2027-01-01 : Coran n°5
+
+- Quel oiseau a montré à un homme comment enterrer son frère ? Un corbeau (Coran 5:31)
+- Quel métal Allah a-t-Il amolli pour le prophète Dawud ? Le fer (Coran 34:10)
+- Quelle femme est appelée par son nom dans le Coran ? Maryam (Coran 3:42)
+- Combien de portes a l'Enfer, selon le Coran ? 7 (Coran 15:44)
+- Quel animal a la plus fragile des maisons, selon le Coran ? L'araignée (Coran 29:41)
+
 ## 2026-12-31 : Les piliers n°2
 
 - Avant la Kaaba, vers quelle ville les musulmans priaient-ils ? Jérusalem (Bukhari 40)
